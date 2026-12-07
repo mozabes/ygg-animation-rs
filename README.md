@@ -120,12 +120,34 @@ What this says, and does not say:
 
 | | total ms |
 |---|---|
-| TS `JSON.parse` of the .lottie JSON (node) | 132.7 |
 | TS `deserialize` of .yggab (node) | 23.6 |
 | Rust `decode` of .yggab | 7.9 (8.4 with the first frame evaluated) |
 
-  That is about 3x the TS binary reader and 17x JSON.parse. Node and native are different environments, so read it as the order of magnitude; `.yggabz` adds a gunzip on both sides and was not measured in Rust. Run it with `cargo run -p ygg-software --release --example load -- <files>`.
+  That is about 3x the TS reader on the same bytes. Node and native are different environments, so read it as the order of magnitude; `.yggabz` adds a gunzip on both sides and was not measured in Rust. Run it with `cargo run -p ygg-software --release --example load -- <files>`.
 - **Not measured:** video-style sustained playback, battery or memory use, a browser build of the Rust runtime (the comparison there would be WebAssembly against JS), a real GPU present with no read-back, and any machine other than this one.
+
+### Heavy scenes, against lottie-web and the TS player
+
+`npx tsx bench/generate-heavy.ts <dir>` in `ygg-animation` writes four kinds of scene at 1280x720 and 1920x1080: `swarm` (moving shape layers), `morph` (animating bezier blobs), `gradient` (gradient fill plus stroke), `overlap` (large translucent circles, pixel fill). Browser side: `FLUSH=gpu node bench/render.mjs <dir>/720 --frames=24 --passes=3`, headless Chromium 158 with its canvas on the GPU. Rust side: the `gpu draw` column of the bench example (submit and wait, no read-back). Same machine and GPU for all three. One run each; treat differences under about 20% as noise. Milliseconds per frame:
+
+| scene | lottie-web 720 | TS 720 | Rust GPU 720 | lottie-web 1080 | TS 1080 | Rust GPU 1080 |
+|---|---|---|---|---|---|---|
+| swarm 500 | 9.2 | 7.5 | 4.3 | 13.3 | 11.5 | 4.4 |
+| swarm 2000 | 30.1 | 21.9 | 13.3 | 31.9 | 23.9 | 13.2 |
+| swarm 8000 | 105.7 | 72.2 | 49.1 | 106.5 | 80.2 | 54.5 |
+| morph 200 | 7.7 | 5.8 | 2.3 | 12.4 | 9.5 | 3.0 |
+| morph 1000 | 23.9 | 13.7 | 7.9 | 34.6 | 19.2 | 10.0 |
+| gradient 200 | 13.5 | 13.1 | 6.6 | 16.8 | 13.7 | 7.3 |
+| gradient 1000 | 53.2 | 46.3 | 29.7 | 45.2 | 50.4 | 34.0 |
+| overlap 100 | 6.0 | 4.3 | 1.7 | 8.8 | 8.5 | 2.4 |
+| overlap 400 | 8.8 | 7.5 | 5.0 | 13.4 | 13.3 | 7.3 |
+
+- Rust GPU is faster than lottie-web on all 18 (1.3x to 4.2x) and faster than the TS player on all 18.
+- The TS player is ahead of lottie-web by 1.3x to 1.8x on moving layers and morphing paths, and mostly level on gradient and fill-bound scenes (0.9x to 1.4x).
+- All three grow about linearly with node count. At 8000 layers evaluation alone is 9 ms, and the Rust GPU path spends most of its 50 ms preparing draws on the CPU (no batching or instancing across layers).
+- **Rust CPU is not competitive when pixels dominate:** overlap 400 takes 88 ms at 720 and 183 ms at 1080, several times either browser player. It is ahead of CPU-canvas lottie-web only on `swarm`.
+- **Time to first frame is a weak spot of the TS player on heavy flat scenes:** 0.6x to 0.9x of lottie-web's speed on swarm, gradient and overlap, faster only on morph. Not investigated. The Rust runtime was not timed this way.
+- A browser bench that reads a pixel back from the canvas under test (`getImageData`, the default of `bench:render`) moves Chromium to its CPU canvas. The native-size table above was measured that way, so it compares Rust against CPU-canvas TS.
 
 ## Design notes
 

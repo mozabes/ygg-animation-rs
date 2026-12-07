@@ -197,14 +197,27 @@ impl Renderer {
     }
 
     /// Draw a scene; the result is premultiplied RGBA like the CPU backend's.
-    pub fn render(&mut self, scene: &Scene, images: &Images) -> sk::Pixmap {
-        let (w, h) = (scene.width.max(1), scene.height.max(1));
-        self.resize(w, h);
+    fn encode(&mut self, scene: &Scene, images: &Images) -> (wgpu::CommandEncoder, usize) {
+        self.resize(scene.width.max(1), scene.height.max(1));
         self.ramp_rows = 0;
         self.free = (0..self.layers.len()).collect();
         let mut enc = self.device.create_command_encoder(&Default::default());
         let root = self.alloc(&mut enc);
         self.draw_nodes(&mut enc, root, &scene.nodes, images);
+        (enc, root)
+    }
+
+    /// Draw a frame and wait for the GPU to finish it, without reading the picture back
+    /// (what a presenter costs; used to time drawing on its own).
+    pub fn draw(&mut self, scene: &Scene, images: &Images) {
+        let (enc, _) = self.encode(scene, images);
+        self.queue.submit([enc.finish()]);
+        self.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+    }
+
+    pub fn render(&mut self, scene: &Scene, images: &Images) -> sk::Pixmap {
+        let (w, h) = (scene.width.max(1), scene.height.max(1));
+        let (mut enc, root) = self.encode(scene, images);
 
         let row = (w * 4).div_ceil(256) * 256;
         let buf = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readback"), size: (row * h) as u64, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
