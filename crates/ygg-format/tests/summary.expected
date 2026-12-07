@@ -29,6 +29,7 @@ f-polystar.yggab layers=4 precomps=0 images=0 shapes=13 paths=0 verts=0 vsum=0
 f-pucker-bloat.yggab layers=4 precomps=0 images=0 shapes=16 paths=0 verts=0 vsum=0
 f-repeater.yggab layers=3 precomps=0 images=0 shapes=12 paths=0 verts=0 vsum=0
 f-round-corners.yggab layers=3 precomps=0 images=0 shapes=12 paths=1 verts=18 vsum=790
+f-solid-masks.yggab layers=4 precomps=0 images=0 shapes=0 paths=10 verts=198 vsum=2594
 f-solids-images.yggab layers=2 precomps=0 images=1 shapes=0 paths=0 verts=0 vsum=0
 f-split-position-skew.yggab layers=1 precomps=0 images=0 shapes=3 paths=0 verts=0 vsum=0
 f-style-order.yggab layers=4 precomps=0 images=0 shapes=17 paths=0 verts=0 vsum=0
