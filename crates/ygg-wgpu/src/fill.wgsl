@@ -10,18 +10,23 @@ struct Draw {
     extra: vec4<f32>,    // radial radius, alpha, frame width, frame height
 };
 
-@group(0) @binding(0) var<uniform> draw: Draw;
+// One entry per shape of the batch; each vertex says which one it belongs to, so a run of shapes
+// needs no rebinding and convex ones share a single draw call.
+@group(0) @binding(0) var<storage, read> draws: array<Draw>;
 @group(0) @binding(1) var ramp_sampler: sampler;
 @group(0) @binding(2) var ramp: texture_2d<f32>;
 
 struct VsOut {
     @builtin(position) pos: vec4<f32>,
     @location(0) px: vec2<f32>,
+    @location(1) @interpolate(flat) index: u32,
 };
 
 @vertex
-fn vs(@location(0) p: vec2<f32>) -> VsOut {
+fn vs(@location(0) p: vec2<f32>, @location(1) index: u32) -> VsOut {
+    let draw = draws[index];
     var o: VsOut;
+    o.index = index;
     o.pos = vec4<f32>(p.x / draw.extra.z * 2.0 - 1.0, 1.0 - p.y / draw.extra.w * 2.0, 0.0, 1.0);
     o.px = p;
     return o;
@@ -29,6 +34,7 @@ fn vs(@location(0) p: vec2<f32>) -> VsOut {
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4<f32> {
+    let draw = draws[in.index];
     let kind = draw.inv_ef.z;
     if (kind < 0.5) {
         return draw.color;

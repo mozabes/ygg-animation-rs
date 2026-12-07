@@ -26,7 +26,9 @@ use ygg_software::Images;
 const SAMPLES: u32 = 4;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const RAMP_ROWS: u32 = 2048;
-const DRAW_UNIFORM: u64 = 80;
+const DRAW_BYTES: u64 = 80;
+/// Shapes per batch (one pass, one buffer upload).
+const BATCH: usize = 4096;
 
 struct Layer {
     _msaa: wgpu::Texture,
@@ -52,6 +54,8 @@ struct Pipelines {
     stencil_eo: wgpu::RenderPipeline,
     cover_nz: wgpu::RenderPipeline,
     cover_eo: wgpu::RenderPipeline,
+    /// Paints triangles straight away, for convex shapes (they cannot overlap themselves).
+    direct: wgpu::RenderPipeline,
     blit_bgl: wgpu::BindGroupLayout,
     blit: HashMap<u8, wgpu::RenderPipeline>,
     image_bgl: wgpu::BindGroupLayout,
@@ -64,6 +68,7 @@ struct Prepared {
     tris: Vec<[f32; 2]>,
     bbox: [f32; 4],
     even_odd: bool,
+    convex: bool,
     uniform: [f32; 20],
 }
 
@@ -79,10 +84,13 @@ pub struct Renderer {
     ramp: wgpu::Texture,
     ramp_view: wgpu::TextureView,
     ramp_rows: u32,
+    /// Rows already uploaded this frame, by the stops they hold.
+    ramps: HashMap<Vec<u32>, u32>,
+    /// This frame's rows, uploaded in one write before the frame is submitted.
+    ramp_data: Vec<u8>,
     linear: wgpu::Sampler,
     nearest: wgpu::Sampler,
     pictures: HashMap<(usize, u32), (wgpu::Texture, wgpu::TextureView)>,
-    uniform_stride: u64,
 }
 
 fn premul_blend() -> wgpu::BlendState {
@@ -135,8 +143,7 @@ impl Renderer {
         let ramp_view = ramp.create_view(&Default::default());
         let mk = |f| device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: f, min_filter: f, ..Default::default() });
         let (linear, nearest) = (mk(wgpu::FilterMode::Linear), mk(wgpu::FilterMode::Nearest));
-        let uniform_stride = (device.limits().min_uniform_buffer_offset_alignment as u64).max(DRAW_UNIFORM);
-        Renderer { device, queue, adapter_name, pipes, size: (0, 0), layers: Vec::new(), free: Vec::new(), scratch: None, ramp, ramp_view, ramp_rows: 0, linear, nearest, pictures: HashMap::new(), uniform_stride }
+        Renderer { device, queue, adapter_name, pipes, size: (0, 0), layers: Vec::new(), free: Vec::new(), scratch: None, ramp, ramp_view, ramp_rows: 0, ramps: HashMap::new(), ramp_data: Vec::new(), linear, nearest, pictures: HashMap::new() }
     }
 
     fn resize(&mut self, w: u32, h: u32) {
@@ -200,10 +207,20 @@ impl Renderer {
     fn encode(&mut self, scene: &Scene, images: &Images) -> (wgpu::CommandEncoder, usize) {
         self.resize(scene.width.max(1), scene.height.max(1));
         self.ramp_rows = 0;
+        self.ramps.clear();
+        self.ramp_data.clear();
         self.free = (0..self.layers.len()).collect();
         let mut enc = self.device.create_command_encoder(&Default::default());
         let root = self.alloc(&mut enc);
         self.draw_nodes(&mut enc, root, &scene.nodes, images);
+        if self.ramp_rows > 0 {
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo { texture: &self.ramp, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+                &self.ramp_data,
+                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256 * 4), rows_per_image: Some(self.ramp_rows) },
+                wgpu::Extent3d { width: 256, height: self.ramp_rows, depth_or_array_layers: 1 },
+            );
+        }
         (enc, root)
     }
 
@@ -260,7 +277,7 @@ impl Renderer {
                         self.draw_image(enc, target, d, *index, *w, *h, images);
                     } else if let Some(p) = self.prepare(d) {
                         batch.push(p);
-                        if batch.len() >= 512 {
+                        if batch.len() >= BATCH {
                             self.flush(enc, target, &mut batch);
                         }
                     }
@@ -345,7 +362,27 @@ impl Renderer {
         let even_odd = matches!(&d.shape, Shape::Fill { rule: FillRule::EvenOdd, .. });
         let (tris, bbox) = tess::fan(&polys)?;
         let uniform = self.paint_uniform(d)?;
-        Some(Prepared { tris, bbox, even_odd, uniform })
+        let convex = polys.len() == 1 && tess::is_convex(&polys[0]);
+        Some(Prepared { tris, bbox, even_odd, convex, uniform })
+    }
+
+    /// The ramp texture row holding `stops`, uploading it the first time a frame asks.
+    fn ramp_row(&mut self, stops: &[Stop]) -> Option<u32> {
+        let key: Vec<u32> = stops.iter().flat_map(|s| [s.position.to_bits(), s.rgba[0].to_bits(), s.rgba[1].to_bits(), s.rgba[2].to_bits(), s.rgba[3].to_bits()]).collect();
+        if let Some(&row) = self.ramps.get(&key) {
+            return Some(row);
+        }
+        if self.ramp_rows >= RAMP_ROWS {
+            return None;
+        }
+        let row = self.ramp_rows;
+        self.ramp_rows += 1;
+        for i in 0..256 {
+            let c = sample_stops(stops, i as f32 / 255.0);
+            self.ramp_data.extend(c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8));
+        }
+        self.ramps.insert(key, row);
+        Some(row)
     }
 
     fn paint_uniform(&mut self, d: &Draw) -> Option<[f32; 20]> {
@@ -364,26 +401,11 @@ impl Renderer {
             1 => return Some(solid(stops[0].rgba)),
             _ => {}
         }
-        if self.ramp_rows >= RAMP_ROWS {
+        let inv = d.transform.invert()?;
+        let Some(row) = self.ramp_row(stops) else {
             // Out of ramp rows this frame: the last stop stands in.
             return Some(solid(stops[stops.len() - 1].rgba));
-        }
-        let inv = d.transform.invert()?;
-        let row = self.ramp_rows;
-        self.ramp_rows += 1;
-        let mut texels = [0u8; 256 * 4];
-        for (i, texel) in texels.chunks_exact_mut(4).enumerate() {
-            let c = sample_stops(stops, i as f32 / 255.0);
-            for k in 0..4 {
-                texel[k] = (c[k].clamp(0.0, 1.0) * 255.0).round() as u8;
-            }
-        }
-        self.queue.write_texture(
-            wgpu::TexelCopyTextureInfo { texture: &self.ramp, mip_level: 0, origin: wgpu::Origin3d { x: 0, y: row, z: 0 }, aspect: wgpu::TextureAspect::All },
-            &texels,
-            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256 * 4), rows_per_image: Some(1) },
-            wgpu::Extent3d { width: 256, height: 1, depth_or_array_layers: 1 },
-        );
+        };
         let mut u = [0.0f32; 20];
         u[0] = inv.a as f32;
         u[1] = inv.b as f32;
@@ -415,28 +437,31 @@ impl Renderer {
         if batch.is_empty() {
             return;
         }
-        let mut verts: Vec<[f32; 2]> = Vec::new();
+        // A vertex is a position and the index of its shape in `draws`.
+        let mut verts: Vec<[u32; 3]> = Vec::new();
         let mut ranges = Vec::with_capacity(batch.len());
-        let mut uniforms = vec![0u8; self.uniform_stride as usize * batch.len()];
+        let mut draws: Vec<f32> = Vec::with_capacity(batch.len() * 20);
         for (i, p) in batch.iter().enumerate() {
+            let vertex = |q: [f32; 2]| [q[0].to_bits(), q[1].to_bits(), i as u32];
             let start = verts.len() as u32;
-            verts.extend_from_slice(&p.tris);
+            verts.extend(p.tris.iter().map(|&q| vertex(q)));
             let mid = verts.len() as u32;
-            let [x0, y0, x1, y1] = [p.bbox[0] - 1.0, p.bbox[1] - 1.0, p.bbox[2] + 1.0, p.bbox[3] + 1.0];
-            verts.extend_from_slice(&[[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]);
-            ranges.push((start, mid, mid + 6));
-            // Layout of the uniform: see fill.wgsl (Draw). `uniform` is already in that order, with
-            // the colour at 8..12 and the frame size at 18..20.
-            let off = i * self.uniform_stride as usize;
-            uniforms[off..off + 80].copy_from_slice(bytemuck::cast_slice(&p.uniform));
+            if !p.convex {
+                let [x0, y0, x1, y1] = [p.bbox[0] - 1.0, p.bbox[1] - 1.0, p.bbox[2] + 1.0, p.bbox[3] + 1.0];
+                verts.extend([[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]].map(vertex));
+            }
+            ranges.push((start, mid, verts.len() as u32));
+            // Layout: see fill.wgsl (Draw). `uniform` is already in that order, with the colour at
+            // 8..12 and the frame size at 18..20.
+            draws.extend_from_slice(&p.uniform);
         }
         let vbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("verts"), contents: bytemuck::cast_slice(&verts), usage: wgpu::BufferUsages::VERTEX });
-        let ubuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("draws"), contents: &uniforms, usage: wgpu::BufferUsages::UNIFORM });
+        let sbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("draws"), contents: bytemuck::cast_slice(&draws), usage: wgpu::BufferUsages::STORAGE });
         let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
             layout: &self.pipes.fill_bgl,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &ubuf, offset: 0, size: NonZeroU64::new(DRAW_UNIFORM) }) },
+                wgpu::BindGroupEntry { binding: 0, resource: sbuf.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.linear) },
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&self.ramp_view) },
             ],
@@ -451,14 +476,28 @@ impl Renderer {
             multiview_mask: None,
         });
         pass.set_vertex_buffer(0, vbuf.slice(..));
-        for (i, p) in batch.iter().enumerate() {
+        pass.set_bind_group(0, &bg, &[]);
+        pass.set_stencil_reference(0);
+        let mut i = 0;
+        while i < batch.len() {
             let (a, b, c) = ranges[i];
-            pass.set_bind_group(0, &bg, &[(i as u64 * self.uniform_stride) as u32]);
-            pass.set_stencil_reference(0);
-            pass.set_pipeline(if p.even_odd { &self.pipes.stencil_eo } else { &self.pipes.stencil_nz });
-            pass.draw(a..b, 0..1);
-            pass.set_pipeline(if p.even_odd { &self.pipes.cover_eo } else { &self.pipes.cover_nz });
-            pass.draw(b..c, 0..1);
+            if batch[i].convex {
+                // The whole run of convex shapes in one call; triangle order keeps painter's order.
+                let mut end = i + 1;
+                while end < batch.len() && batch[end].convex {
+                    end += 1;
+                }
+                pass.set_pipeline(&self.pipes.direct);
+                pass.draw(a..ranges[end - 1].2, 0..1);
+                i = end;
+            } else {
+                let eo = batch[i].even_odd;
+                pass.set_pipeline(if eo { &self.pipes.stencil_eo } else { &self.pipes.stencil_nz });
+                pass.draw(a..b, 0..1);
+                pass.set_pipeline(if eo { &self.pipes.cover_eo } else { &self.pipes.cover_nz });
+                pass.draw(b..c, 0..1);
+                i += 1;
+            }
         }
         drop(pass);
         batch.clear();
@@ -473,7 +512,7 @@ impl Renderer {
         let (w, h) = (self.size.0 as f32, self.size.1 as f32);
         let uniform = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, w, h];
         // Masks and clips are non-zero fills, like canvas clip().
-        let mut batch = vec![Prepared { tris, bbox, even_odd: false, uniform }];
+        let mut batch = vec![Prepared { tris, bbox, even_odd: false, convex: false, uniform }];
         self.flush(enc, target, &mut batch);
     }
 
@@ -609,14 +648,17 @@ impl Pipelines {
         let texture = |binding| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }, count: None };
         let layout = |bgl: &wgpu::BindGroupLayout| device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(bgl)], immediate_size: 0 });
 
-        let fill_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("fill"), entries: &[uniform(0, true, DRAW_UNIFORM), sampler(1), texture(2)] });
+        let fill_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("fill"), entries: &[wgpu::BindGroupLayoutEntry { binding: 0, visibility: wgpu::ShaderStages::VERTEX_FRAGMENT, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: NonZeroU64::new(DRAW_BYTES) }, count: None }, sampler(1), texture(2)] });
         let blit_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("blit"), entries: &[uniform(0, false, 16), sampler(1), texture(2), texture(3)] });
         let image_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("image"), entries: &[uniform(0, false, 16), sampler(1), texture(2)] });
 
         let multisample = wgpu::MultisampleState { count: SAMPLES, mask: !0, alpha_to_coverage_enabled: false };
         let prim = wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, cull_mode: None, ..Default::default() };
-        let pos_only = [wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x2, offset: 0, shader_location: 0 }];
-        let pos_layout = wgpu::VertexBufferLayout { array_stride: 8, step_mode: wgpu::VertexStepMode::Vertex, attributes: &pos_only };
+        let attrs = [
+            wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x2, offset: 0, shader_location: 0 },
+            wgpu::VertexAttribute { format: wgpu::VertexFormat::Uint32, offset: 8, shader_location: 1 },
+        ];
+        let pos_layout = wgpu::VertexBufferLayout { array_stride: 12, step_mode: wgpu::VertexStepMode::Vertex, attributes: &attrs };
 
         let face = |pass_op| wgpu::StencilFaceState { compare: wgpu::CompareFunction::Always, fail_op: wgpu::StencilOperation::Keep, depth_fail_op: wgpu::StencilOperation::Keep, pass_op };
         let ds = |front: wgpu::StencilFaceState, back: wgpu::StencilFaceState, read_mask: u32| wgpu::DepthStencilState {
@@ -649,6 +691,8 @@ impl Pipelines {
         };
         let cover_nz = make_fill("cover-nz", cover(0xFF), wgpu::ColorWrites::ALL, Some(premul_blend()));
         let cover_eo = make_fill("cover-eo", cover(0x01), wgpu::ColorWrites::ALL, Some(premul_blend()));
+        let always = wgpu::StencilFaceState { compare: wgpu::CompareFunction::Always, fail_op: Op::Keep, depth_fail_op: Op::Keep, pass_op: Op::Keep };
+        let direct = make_fill("direct", ds(always, always, 0xFF), wgpu::ColorWrites::ALL, Some(premul_blend()));
 
         let blit_layout = layout(&blit_bgl);
         let mut blit = HashMap::new();
@@ -687,6 +731,6 @@ impl Pipelines {
             cache: None,
         });
 
-        Pipelines { fill_bgl, stencil_nz, stencil_eo, cover_nz, cover_eo, blit_bgl, blit, image_bgl, image }
+        Pipelines { fill_bgl, stencil_nz, stencil_eo, cover_nz, cover_eo, direct, blit_bgl, blit, image_bgl, image }
     }
 }

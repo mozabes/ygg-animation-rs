@@ -164,6 +164,50 @@ pub fn rect(w: f64, h: f64, m: &Affine) -> Vec<Polygon> {
     vec![vec![c(0.0, 0.0), c(w, 0.0), c(w, h), c(0.0, h)]]
 }
 
+/// A simple convex polygon: every turn goes the same way and the outline goes round once.
+pub fn is_convex(p: &[[f32; 2]]) -> bool {
+    // Points closer than this are the same point: flattened curves meet their neighbours with
+    // slivers whose direction is only rounding noise.
+    const NEAR: f32 = 0.01;
+    let apart = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() > NEAR;
+    let mut pts: Vec<[f32; 2]> = Vec::with_capacity(p.len());
+    for &q in p {
+        if pts.last().is_none_or(|&l| apart(l, q)) {
+            pts.push(q);
+        }
+    }
+    while pts.len() > 1 && !apart(pts[0], pts[pts.len() - 1]) {
+        pts.pop();
+    }
+    let n = pts.len();
+    if n < 3 {
+        return false;
+    }
+    let edge = |k: usize| [pts[(k + 1) % n][0] - pts[k % n][0], pts[(k + 1) % n][1] - pts[k % n][1]];
+    let (mut sign, mut x_flips, mut last_x) = (0.0f32, 0, 0.0f32);
+    for k in 0..n {
+        let (e, f) = (edge(k), edge(k + 1));
+        let cross = e[0] * f[1] - e[1] * f[0];
+        // Near-straight joints have no reliable direction.
+        if cross.abs() > 2e-3 * (e[0].hypot(e[1]) * f[0].hypot(f[1])) {
+            if sign != 0.0 && cross.signum() != sign {
+                return false;
+            }
+            sign = cross.signum();
+        } else if e[0] * f[0] + e[1] * f[1] < 0.0 {
+            return false; // doubles back on itself
+        }
+        if e[0].abs() > NEAR {
+            if last_x != 0.0 && e[0].signum() != last_x {
+                x_flips += 1;
+            }
+            last_x = e[0].signum();
+        }
+    }
+    // A single loop reverses its x direction at most twice; a spiral or star reverses more.
+    sign != 0.0 && x_flips <= 2
+}
+
 /// Triangle fans (one vertex triple per triangle) plus the bounding box of all polygons.
 pub fn fan(polys: &[Polygon]) -> Option<(Vec<[f32; 2]>, [f32; 4])> {
     let mut tris = Vec::new();
@@ -186,4 +230,24 @@ pub fn fan(polys: &[Polygon]) -> Option<(Vec<[f32; 2]>, [f32; 4])> {
         return None;
     }
     Some((tris, [x0, y0, x1, y1]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_convex;
+
+    fn ring(n: usize, turns: f32) -> Vec<[f32; 2]> {
+        (0..n).map(|k| { let a = k as f32 / n as f32 * std::f32::consts::TAU * turns; [100.0 * a.cos(), 100.0 * a.sin()] }).collect()
+    }
+
+    #[test]
+    fn convexity() {
+        assert!(is_convex(&ring(64, 1.0)));
+        assert!(is_convex(&[[0.0, 0.0], [10.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]]));
+        assert!(!is_convex(&[[0.0, 0.0], [10.0, 0.0], [5.0, 3.0], [10.0, 10.0], [0.0, 10.0]]));
+        assert!(!is_convex(&[[0.0, 0.0], [10.0, 10.0], [10.0, 0.0], [0.0, 10.0]]), "bow tie");
+        assert!(!is_convex(&ring(64, 2.0)), "goes round twice");
+        let star: Vec<[f32; 2]> = [0usize, 2, 4, 1, 3].iter().map(|&k| ring(5, 1.0)[k]).collect();
+        assert!(!is_convex(&star), "pentagram");
+    }
 }
