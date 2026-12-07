@@ -61,9 +61,11 @@ so a real regression can hide inside the tolerance the way edge noise does there
 Said plainly, so nobody finds it by surprise:
 
 - **Text layers draw nothing.** Layout and animators are not ported.
-- **No live expressions.** Play a baked file (`ygga bake`); layers with expressions evaluate their
-  keyframes only.
-- **Mask feather** and **layer effects** are not evaluated (the TS player does not draw them either).
+- **No live expressions.** Bake the file first (`npx ygga --bake file.json` in ygg-animation); a property
+  with an expression is evaluated from its keyframes only.
+- **Mask feather, layer effects, merge paths, pucker & bloat, zig zag, offset path, twist and 3D** are not
+  drawn. The TS player does not draw them either: its converter drops them and reports them, so a `.yggab`
+  never contains them (see ygg-animation's `docs/spec-rendering.md`).
 - **GPU: negative mask expansion** (shrinking a mask) is ignored; growing works. The CPU backend does both.
 - **GPU: gradient ramps** are 8-bit with 2048 rows per frame; past that the last stop stands in.
 - **GPU: a clip draws its body on its own layer**, so a blend mode set *inside* a clip blends against
