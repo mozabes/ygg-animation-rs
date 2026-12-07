@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/ygg-format"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/mozabes/ygg-animation-rs"
+
+[workspace.dependencies]
+flatbuffers = "25.12.19"

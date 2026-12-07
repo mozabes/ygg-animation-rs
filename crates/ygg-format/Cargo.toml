@@ -1,0 +1,10 @@
+[package]
+name = "ygg-format"
+description = "Reader for the ygg-animation binary format (.yggab / .yggabz), generated from schema/animation.fbs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flatbuffers.workspace = true
+flate2 = "1"
