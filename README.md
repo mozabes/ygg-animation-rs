@@ -100,6 +100,33 @@ These are not comparable with the TypeScript player's published numbers: differe
 (Canvas 2D in a browser vs. native), different frame sizes, and the TS player has a layer cache. Do not put them
 side by side. Only one machine was measured.
 
+### Against the TypeScript player
+
+Same machine (Ryzen 7 3800X, RX 5700 XT), same scenes at their native composition size, 1x. The TS side is `npm run bench:render` in `ygg-animation`: the Canvas 2D player in headless Chromium 158 (software raster), median of five passes of 36 frames, including a pixel read-back so the raster is inside the timing. The Rust side is `cargo run -p ygg-wgpu --release --example bench -- <files> --frames 120`, three runs (they agree within a few percent). Rust times include allocating the output pixmap; the GPU time includes reading the picture back to the CPU, which a real presenter would not do.
+
+| scene (size) | TS ms/frame | Rust CPU | Rust GPU |
+|---|---|---|---|
+| loader 320x320 | 0.26 | 0.21 | 0.36 |
+| orbits 400x400 | 0.29 | 0.68 | 0.48 |
+| aurora 480x300 | 1.15 | 1.96 | 1.30 |
+| swarm 520x520 | 1.96 | 2.30 | 2.50 |
+| skyline 640x360 | 5.40 | 8.90 | 4.70 |
+
+What this says, and does not say:
+- **Per frame, Rust is not faster than the TS player at these sizes.** The Rust CPU backend (tiny-skia) is 1.2x to 2.3x slower than Chromium's Skia on four of five scenes; it is level only on the lightest one. The TS player's static-layer cache is not the reason: with it off the TS numbers barely move (aurora 1.13, orbits 0.30, skyline 5.60, swarm 2.13). The cause is not found; tiny-skia's pipeline and per-frame allocation are the first suspects, and nothing has been profiled.
+- **The GPU backend only pays off as the picture grows.** At native size it is about level with TS and, on swarm, slower, because most of the time is CPU-side path flattening and draw setup, which grows with node count rather than pixels. At 960px it beats Rust's own CPU by 1.2x to 3.8x (table above), but there is no TS figure at 960px.
+- **Evaluating a frame is cheap** (0.01 to 0.57 ms, skyline's 574 nodes the high end), so what is left is drawing.
+- **Loading is where Rust is clearly ahead.** Bytes to decoded tree over the eleven files in `samples/real`, median of 25 runs:
+
+| | total ms |
+|---|---|
+| TS `JSON.parse` of the .lottie JSON (node) | 132.7 |
+| TS `deserialize` of .yggab (node) | 23.6 |
+| Rust `decode` of .yggab | 7.9 (8.4 with the first frame evaluated) |
+
+  That is about 3x the TS binary reader and 17x JSON.parse. Node and native are different environments, so read it as the order of magnitude; `.yggabz` adds a gunzip on both sides and was not measured in Rust. Run it with `cargo run -p ygg-software --release --example load -- <files>`.
+- **Not measured:** video-style sustained playback, battery or memory use, a browser build of the Rust runtime (the comparison there would be WebAssembly against JS), a real GPU present with no read-back, and any machine other than this one.
+
 ## Design notes
 
 - **GPU fills are stencil-then-cover** on a 4x MSAA target: the polygon goes into the stencil as triangle
