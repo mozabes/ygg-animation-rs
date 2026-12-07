@@ -91,6 +91,7 @@ pub struct Renderer {
     linear: wgpu::Sampler,
     nearest: wgpu::Sampler,
     pictures: HashMap<(usize, u32), (wgpu::Texture, wgpu::TextureView)>,
+    presenters: HashMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
 }
 
 fn premul_blend() -> wgpu::BlendState {
@@ -115,16 +116,69 @@ fn blend_of(kind: BlitKind) -> Option<wgpu::BlendState> {
 
 impl Renderer {
     /// A renderer on the machine's GPU. Vulkan is requested on Linux; the instance picks the
-    /// native backend elsewhere and WebGPU in the browser.
+    /// native backend elsewhere. Not in the browser, which cannot block: use [`Renderer::request`].
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new() -> Result<Renderer, String> {
         let backends = if cfg!(target_os = "linux") { wgpu::Backends::VULKAN } else { wgpu::Backends::PRIMARY };
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle() });
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).map_err(|e| e.to_string())?;
+        pollster::block_on(Self::request(&instance, None)).map(|(r, _)| r)
+    }
+
+    /// A renderer on `instance`'s GPU, able to present to `surface` if one is given. Also returns
+    /// the adapter, which the caller needs to configure that surface.
+    pub async fn request(instance: &wgpu::Instance, surface: Option<&wgpu::Surface<'_>>) -> Result<(Renderer, wgpu::Adapter), String> {
+        let adapter = instance.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: surface, ..Default::default() }).await.map_err(|e| e.to_string())?;
         let adapter_name = adapter.get_info().name;
         // WebGPU's default limits: nothing here may need more.
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()), ..Default::default() }))
+        let (device, queue) = adapter
+            .request_device(&wgpu::DeviceDescriptor { required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()), ..Default::default() })
+            .await
             .map_err(|e| e.to_string())?;
-        Ok(Self::with_device(device, queue, adapter_name))
+        Ok((Self::with_device(device, queue, adapter_name), adapter))
+    }
+
+    pub fn device(&self) -> &wgpu::Device {
+        &self.device
+    }
+
+    pub fn queue(&self) -> &wgpu::Queue {
+        &self.queue
+    }
+
+    /// Draw a frame into `view` (a surface's current texture, of the scene's size and `format`)
+    /// and submit it. Does not wait.
+    pub fn present(&mut self, scene: &Scene, images: &Images, view: &wgpu::TextureView, format: wgpu::TextureFormat) {
+        let (mut enc, root) = self.encode(scene, images);
+        if !self.presenters.contains_key(&format) {
+            let pipeline = self.pipes.presenter(&self.device, format);
+            self.presenters.insert(format, pipeline);
+        }
+        let params = [1.0f32, 0.0, 0.0, 0.0];
+        let ubuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("present"), contents: bytemuck::cast_slice(&params), usage: wgpu::BufferUsages::UNIFORM });
+        let src = &self.layers[root].resolve_view;
+        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.pipes.blit_bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: ubuf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.nearest) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(src) },
+                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(src) },
+            ],
+        });
+        let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("present"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(&self.presenters[&format]);
+        pass.set_bind_group(0, &bg, &[]);
+        pass.draw(0..3, 0..1);
+        drop(pass);
+        self.queue.submit([enc.finish()]);
     }
 
     pub fn with_device(device: wgpu::Device, queue: wgpu::Queue, adapter_name: String) -> Renderer {
@@ -143,7 +197,7 @@ impl Renderer {
         let ramp_view = ramp.create_view(&Default::default());
         let mk = |f| device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: f, min_filter: f, ..Default::default() });
         let (linear, nearest) = (mk(wgpu::FilterMode::Linear), mk(wgpu::FilterMode::Nearest));
-        Renderer { device, queue, adapter_name, pipes, size: (0, 0), layers: Vec::new(), free: Vec::new(), scratch: None, ramp, ramp_view, ramp_rows: 0, ramps: HashMap::new(), ramp_data: Vec::new(), linear, nearest, pictures: HashMap::new() }
+        Renderer { device, queue, adapter_name, pipes, size: (0, 0), layers: Vec::new(), free: Vec::new(), scratch: None, ramp, ramp_view, ramp_rows: 0, ramps: HashMap::new(), ramp_data: Vec::new(), linear, nearest, pictures: HashMap::new(), presenters: HashMap::new() }
     }
 
     fn resize(&mut self, w: u32, h: u32) {
@@ -637,6 +691,23 @@ fn sample_stops(stops: &[Stop], t: f32) -> [f32; 4] {
 }
 
 impl Pipelines {
+    /// The last step to a surface: the finished layer copied as it is.
+    fn presenter(&self, device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::RenderPipeline {
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("present"), source: wgpu::ShaderSource::Wgsl(include_str!("blit.wgsl").into()) });
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&self.blit_bgl)], immediate_size: 0 });
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("present"),
+            layout: Some(&layout),
+            vertex: wgpu::VertexState { module: &module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some("fs_plain"), compilation_options: Default::default(), targets: &[Some(format.into())] }),
+            multiview_mask: None,
+            cache: None,
+        })
+    }
+
     fn new(device: &wgpu::Device) -> Pipelines {
         let module = |label, src: &str| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(src.into()) });
         let fill = module("fill", include_str!("fill.wgsl"));

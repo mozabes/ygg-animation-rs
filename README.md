@@ -76,10 +76,62 @@ Said plainly, so nobody finds it by surprise:
   drawn from box-filtered halved copies like the TS player does, not from mipmaps.
 - **No layer cache** (the TS player's static-layer cache). The scene is rebuilt every frame; at the
   numbers below it has not mattered.
-- **No browser build yet.** All five crates `cargo check` for `wasm32-unknown-unknown`, but there is no
-  `wasm-bindgen` wrapper, no async renderer constructor and no canvas surface path. `Renderer::new()` blocks
-  on the adapter, which a browser forbids. No windowed viewer either.
-- **No schema changes.** If the Rust work finds one is needed it goes in `SCHEMA-ISSUES.md` (none yet).
+- **No windowed viewer**, and the browser build is not published to npm (build it yourself, below).
+
+## In the browser
+
+The same evaluator and GPU renderer compiled to WebAssembly, drawing with WebGPU (`crates/ygg-web`).
+
+**1. Tools (once)**
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130   # must equal the wasm-bindgen version in Cargo.lock
+```
+
+**2. Build** into `web/pkg/` (an ES module and a `.wasm` file, about 1.3 MB, 400 kB gzipped):
+
+```bash
+scripts/build-web.sh
+```
+
+**3. Try the demo.** It must be served over HTTP (not opened as a file), and WebGPU needs `localhost` or HTTPS:
+
+```bash
+cp ../ygg-animation/samples/showcase/aurora.yggab web/demo.yggab
+python3 -m http.server 8088 --bind 127.0.0.1 -d web
+# open http://127.0.0.1:8088/          or  ?file=other.yggab for another file in web/
+```
+
+**4. Use it in your page.** Copy `web/pkg/` and `web/ygg-player.js` next to each other, and serve `.wasm` as `application/wasm`:
+
+```html
+<canvas id="stage" style="width: 480px; height: 300px"></canvas>
+<script type="module">
+  import { playYgg } from './ygg-player.js';
+  const animation = await playYgg(document.getElementById('stage'), 'aurora.yggab', { loop: true });
+  // animation.pause(); animation.play(); animation.seek(45); animation.stop();
+</script>
+```
+
+Give the canvas a CSS size: the helper sizes its pixels from that and the device pixel ratio.
+
+**Without the helper**, the wasm module only draws the frame you ask for:
+
+```js
+import init, { YggPlayer } from './pkg/ygg_web.js';
+await init();
+const bytes = new Uint8Array(await (await fetch('aurora.yggab')).arrayBuffer()); // .yggabz works too
+const player = await YggPlayer.create(canvas, bytes);  // rejects without WebGPU
+player.render(30);                                      // draws frame 30 at canvas.width x canvas.height
+// player.width, height, frameRate, inPoint, outPoint
+await player.finished();                                // resolves when the GPU is done (for timing)
+player.free();
+```
+
+**Limits.** WebGPU only, with no fallback: where `navigator.gpu` is missing, use the TypeScript player. Same gaps as the native runtime (no text layers, no live expressions). Only tried in Chromium 158 on Linux with an AMD GPU; Safari, Firefox and mobile are untested. On Linux, Chromium may need `--enable-unsafe-webgpu --enable-features=Vulkan`.
+
+**Check it** with `node scripts/web-check.mjs golden` (headless Chromium: 95 of 99 golden frames, the same four as native) or `node scripts/web-check.mjs bench <dir>`.
 
 ## Speed
 
@@ -101,6 +153,8 @@ These are not comparable with the TypeScript player's published numbers: differe
 side by side. Only one machine was measured.
 
 ### Against the TypeScript player
+
+*Native-size run from before the GPU batching work, so the Rust GPU column is now pessimistic; not re-measured.*
 
 Same machine (Ryzen 7 3800X, RX 5700 XT), same scenes at their native composition size, 1x. The TS side is `npm run bench:render` in `ygg-animation`: the Canvas 2D player in headless Chromium 158 (software raster), median of five passes of 36 frames, including a pixel read-back so the raster is inside the timing. The Rust side is `cargo run -p ygg-wgpu --release --example bench -- <files> --frames 120`, three runs (they agree within a few percent). Rust times include allocating the output pixmap; the GPU time includes reading the picture back to the CPU, which a real presenter would not do.
 
@@ -124,32 +178,39 @@ What this says, and does not say:
 | Rust `decode` of .yggab | 7.9 (8.4 with the first frame evaluated) |
 
   That is about 3x the TS reader on the same bytes. Node and native are different environments, so read it as the order of magnitude; `.yggabz` adds a gunzip on both sides and was not measured in Rust. Run it with `cargo run -p ygg-software --release --example load -- <files>`.
-- **Not measured:** video-style sustained playback, battery or memory use, a browser build of the Rust runtime (the comparison there would be WebAssembly against JS), a real GPU present with no read-back, and any machine other than this one.
+- **Not measured:** video-style sustained playback, battery or memory use, a real GPU present with no read-back, and any machine other than this one.
 
 ### Heavy scenes, against lottie-web and the TS player
 
-`npx tsx bench/generate-heavy.ts <dir>` in `ygg-animation` writes four kinds of scene at 1280x720 and 1920x1080: `swarm` (moving shape layers), `morph` (animating bezier blobs), `gradient` (gradient fill plus stroke), `overlap` (large translucent circles, pixel fill). Browser side: `FLUSH=gpu node bench/render.mjs <dir>/720 --frames=24 --passes=3`, headless Chromium 158 with its canvas on the GPU. Rust side: the `gpu draw` column of the bench example (submit and wait, no read-back). Same machine and GPU for all three. One run each; treat differences under about 20% as noise. Milliseconds per frame:
+`npx tsx bench/generate-heavy.ts <dir>` in `ygg-animation` writes four kinds of scene at 1280x720 and 1920x1080: `swarm` (moving shape layers), `morph` (animating bezier blobs), `gradient` (gradient fill plus stroke), `overlap` (large translucent circles, pixel fill). Same machine and GPU for all four players, one run each; treat differences under about 20% as noise.
+- lottie-web and TS: `FLUSH=gpu node bench/render.mjs <dir>/720 --frames=24 --passes=3` (headless Chromium 158, canvas on the GPU).
+- Rust WASM: `node scripts/web-check.mjs bench <dir>/720` (same browser, WebGPU, waits for `onSubmittedWorkDone` each frame).
+- Rust native: the `gpu draw` column of the bench example (submit and wait, no read-back).
 
-| scene | lottie-web 720 | TS 720 | Rust GPU 720 | lottie-web 1080 | TS 1080 | Rust GPU 1080 |
-|---|---|---|---|---|---|---|
-| swarm 500 | 9.2 | 7.5 | 4.3 | 13.3 | 11.5 | 4.4 |
-| swarm 2000 | 30.1 | 21.9 | 13.3 | 31.9 | 23.9 | 13.2 |
-| swarm 8000 | 105.7 | 72.2 | 49.1 | 106.5 | 80.2 | 54.5 |
-| morph 200 | 7.7 | 5.8 | 2.3 | 12.4 | 9.5 | 3.0 |
-| morph 1000 | 23.9 | 13.7 | 7.9 | 34.6 | 19.2 | 10.0 |
-| gradient 200 | 13.5 | 13.1 | 6.6 | 16.8 | 13.7 | 7.3 |
-| gradient 1000 | 53.2 | 46.3 | 29.7 | 45.2 | 50.4 | 34.0 |
-| overlap 100 | 6.0 | 4.3 | 1.7 | 8.8 | 8.5 | 2.4 |
-| overlap 400 | 8.8 | 7.5 | 5.0 | 13.4 | 13.3 | 7.3 |
+Milliseconds per frame:
 
-- Rust GPU is faster than lottie-web on all 18 (1.3x to 4.2x) and faster than the TS player on all 18.
-- The TS player is ahead of lottie-web by 1.3x to 1.8x on moving layers and morphing paths, and mostly level on gradient and fill-bound scenes (0.9x to 1.4x).
-- All three grow about linearly with node count. At 8000 layers evaluation alone is 9 ms, and the Rust GPU path spends most of its 50 ms preparing draws on the CPU (no batching or instancing across layers).
-- **Rust CPU is not competitive when pixels dominate:** overlap 400 takes 88 ms at 720 and 183 ms at 1080, several times either browser player. It is ahead of CPU-canvas lottie-web only on `swarm`.
-- **Time to first frame is a weak spot of the TS player on heavy flat scenes:** 0.6x to 0.9x of lottie-web's speed on swarm, gradient and overlap, faster only on morph. Not investigated. The Rust runtime was not timed this way.
-- A browser bench that reads a pixel back from the canvas under test (`getImageData`, the default of `bench:render`) moves Chromium to its CPU canvas. The native-size table above was measured that way, so it compares Rust against CPU-canvas TS.
+| 1280x720 | lottie-web | TS | Rust WASM | Rust native |
+|---|---|---|---|---|
+| swarm 500 | 9.7 | 7.7 | 7.8 | 1.8 |
+| swarm 2000 | 28.0 | 19.2 | 14.3 | 7.0 |
+| swarm 8000 | 110.6 | 77.9 | 56.3 | 31.5 |
+| morph 200 | 6.8 | 5.0 | 6.2 | 1.8 |
+| morph 1000 | 24.2 | 12.7 | 20.0 | 8.5 |
+| gradient 200 | 11.3 | 9.4 | 11.0 | 4.5 |
+| gradient 1000 | 42.5 | 30.7 | 37.1 | 21.6 |
+| overlap 100 | 4.3 | 4.1 | 4.5 | 1.2 |
+| overlap 400 | 9.5 | 8.2 | 9.7 | 4.7 |
+
+- **Native** is ahead of every browser player on all nine, and again on 1080p (run separately: 1.6 to 46 ms).
+- **WASM is not a clear win over the TS player.** It is ahead on 2000 and 8000 moving layers (1.3x to 1.4x), level on 500, and behind on morphing paths (up to 1.6x), gradients and large fills. It is ahead of lottie-web on the larger scenes and level or slightly behind on the small ones. The gap to native (1.6x to 4x) is not investigated; SIMD (on) changed little.
+- All grow about linearly with node count.
+- **Rust CPU is not competitive when pixels dominate:** overlap 400 takes about 90 ms at 720 and 180 ms at 1080. The browser build has no CPU path.
+- **Time to first frame is a weak spot of the TS player on heavy flat scenes:** 0.3x to 0.7x of lottie-web's speed on several. Not investigated.
+- A browser bench that reads a pixel back from the canvas under test (`getImageData`, the default of `bench:render`) moves Chromium to its CPU canvas. The native-size table above was measured that way.
 
 ## Design notes
+
+- Runs of convex shapes are drawn in one call with no stencil step; each vertex names its paint in a storage buffer. Non-convex shapes and strokes are stencil-then-cover, one at a time.
 
 - **GPU fills are stencil-then-cover** on a 4x MSAA target: the polygon goes into the stencil as triangle
   fans (non-zero via increment/decrement wrap, even-odd via invert), then a covering quad draws the paint
@@ -174,6 +235,9 @@ crates/ygg-format/    reader (generated types + decode); examples/summary.rs; te
 crates/ygg-scene/     scene tree, Affine
 crates/ygg-core/      properties.rs (keyframes), geometry.rs (shapes, trim, round corners), eval.rs (layers, shapes)
 crates/ygg-software/  tiny-skia backend; examples/golden.rs; tests/golden.rs
+crates/ygg-web/       wasm-bindgen wrapper (YggPlayer)
+web/                  ygg-player.js (playback loop), demo page; pkg/ is built
+scripts/build-web.sh  build web/pkg; web-check.mjs runs golden frames and benchmarks in Chromium
 crates/ygg-wgpu/      wgpu backend: lib.rs, tess.rs, fill.wgsl, blit.wgsl, image.wgsl; examples/{golden,bench}.rs; tests/golden.rs
 scripts/generate.sh   regenerate the flatc output (--check to verify it is current)
 ```

@@ -1,0 +1,21 @@
+[package]
+name = "ygg-web"
+description = "Browser build of the ygg-animation Rust runtime: draws .yggab on a canvas with WebGPU"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ygg-core = { path = "../ygg-core" }
+ygg-format = { path = "../ygg-format" }
+ygg-software = { path = "../ygg-software" }
+ygg-wgpu = { path = "../ygg-wgpu" }
+wgpu = "31"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
+console_error_panic_hook = "0.1"

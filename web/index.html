@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>ygg-animation (Rust, WebGPU)</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px system-ui; background: #10131f; color: #eee; }
+  canvas { width: min(90vw, 640px); height: min(70vh, 480px); display: block; }
+</style>
+<p id="status">loading…</p>
+<canvas id="stage"></canvas>
+<script type="module">
+  import { playYgg } from './ygg-player.js';
+  const url = new URLSearchParams(location.search).get('file') ?? 'demo.yggab';
+  const status = document.getElementById('status');
+  try {
+    const { player } = await playYgg(document.getElementById('stage'), url);
+    status.textContent = `${url} · ${player.width}x${player.height} · ${player.frameRate} fps`;
+  } catch (e) {
+    status.textContent = e.message;
+  }
+</script>

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ygg-format", "crates/ygg-scene", "crates/ygg-core", "crates/ygg-software", "crates/ygg-wgpu"]
+members = ["crates/ygg-format", "crates/ygg-scene", "crates/ygg-core", "crates/ygg-software", "crates/ygg-wgpu", "crates/ygg-web"]
 
 [workspace.package]
 version = "0.1.0"

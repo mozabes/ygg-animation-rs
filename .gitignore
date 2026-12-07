@@ -1,2 +1,4 @@
 target/
 *.log
+web/pkg/
+web/demo.yggab
