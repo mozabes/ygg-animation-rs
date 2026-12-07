@@ -1580,13 +1580,14 @@ impl ::flatbuffers::SimpleToVerifyInSlice for ExpressionLanguage {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_FEATURE: u8 = 1;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_FEATURE: u8 = 3;
+pub const ENUM_MAX_FEATURE: u8 = 4;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_FEATURE: [Feature; 3] = [
+pub const ENUM_VALUES_FEATURE: [Feature; 4] = [
   Feature::Expressions,
   Feature::Text,
   Feature::Effects,
+  Feature::Shaping,
 ];
 
 /// Something a file needs that a reader may not have. A reader that lacks a feature the file lists must
@@ -1599,13 +1600,16 @@ impl Feature {
   pub const Expressions: Self = Self(1);
   pub const Text: Self = Self(2);
   pub const Effects: Self = Self(3);
+  /// Zig zag, offset path, pucker & bloat, twist, merge paths, mask feather, box text, text on a path.
+  pub const Shaping: Self = Self(4);
 
   pub const ENUM_MIN: u8 = 1;
-  pub const ENUM_MAX: u8 = 3;
+  pub const ENUM_MAX: u8 = 4;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::Expressions,
     Self::Text,
     Self::Effects,
+    Self::Shaping,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -1613,6 +1617,7 @@ impl Feature {
       Self::Expressions => Some("Expressions"),
       Self::Text => Some("Text"),
       Self::Effects => Some("Effects"),
+      Self::Shaping => Some("Shaping"),
       _ => None,
     }
   }
@@ -1667,6 +1672,186 @@ impl<'a> ::flatbuffers::Verifiable for Feature {
 }
 
 impl ::flatbuffers::SimpleToVerifyInSlice for Feature {}
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MIN_ZIG_ZAG_POINT: i8 = 1;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MAX_ZIG_ZAG_POINT: i8 = 2;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+#[allow(non_camel_case_types)]
+pub const ENUM_VALUES_ZIG_ZAG_POINT: [ZigZagPoint; 2] = [
+  ZigZagPoint::Corner,
+  ZigZagPoint::Smooth,
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[repr(transparent)]
+pub struct ZigZagPoint(pub i8);
+#[allow(non_upper_case_globals)]
+impl ZigZagPoint {
+  pub const Corner: Self = Self(1);
+  pub const Smooth: Self = Self(2);
+
+  pub const ENUM_MIN: i8 = 1;
+  pub const ENUM_MAX: i8 = 2;
+  pub const ENUM_VALUES: &'static [Self] = &[
+    Self::Corner,
+    Self::Smooth,
+  ];
+  /// Returns the variant's name or "" if unknown.
+  pub fn variant_name(self) -> Option<&'static str> {
+    match self {
+      Self::Corner => Some("Corner"),
+      Self::Smooth => Some("Smooth"),
+      _ => None,
+    }
+  }
+}
+impl ::core::fmt::Debug for ZigZagPoint {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+    if let Some(name) = self.variant_name() {
+      f.write_str(name)
+    } else {
+      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
+    }
+  }
+}
+impl<'a> ::flatbuffers::Follow<'a> for ZigZagPoint {
+  type Inner = Self;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    let b = unsafe { ::flatbuffers::read_scalar_at::<i8>(buf, loc) };
+    Self(b)
+  }
+}
+
+impl ::flatbuffers::Push for ZigZagPoint {
+    type Output = ZigZagPoint;
+    #[inline]
+    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
+        unsafe { ::flatbuffers::emplace_scalar::<i8>(dst, self.0) };
+    }
+}
+
+impl ::flatbuffers::EndianScalar for ZigZagPoint {
+  type Scalar = i8;
+  #[inline]
+  fn to_little_endian(self) -> i8 {
+    self.0.to_le()
+  }
+  #[inline]
+  #[allow(clippy::wrong_self_convention)]
+  fn from_little_endian(v: i8) -> Self {
+    let b = i8::from_le(v);
+    Self(b)
+  }
+}
+
+impl<'a> ::flatbuffers::Verifiable for ZigZagPoint {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    i8::run_verifier(v, pos)
+  }
+}
+
+impl ::flatbuffers::SimpleToVerifyInSlice for ZigZagPoint {}
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MIN_MERGE_MODE: i8 = 1;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MAX_MERGE_MODE: i8 = 5;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+#[allow(non_camel_case_types)]
+pub const ENUM_VALUES_MERGE_MODE: [MergeMode; 5] = [
+  MergeMode::Merge,
+  MergeMode::Add,
+  MergeMode::Subtract,
+  MergeMode::Intersect,
+  MergeMode::Exclude,
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[repr(transparent)]
+pub struct MergeMode(pub i8);
+#[allow(non_upper_case_globals)]
+impl MergeMode {
+  pub const Merge: Self = Self(1);
+  pub const Add: Self = Self(2);
+  pub const Subtract: Self = Self(3);
+  pub const Intersect: Self = Self(4);
+  pub const Exclude: Self = Self(5);
+
+  pub const ENUM_MIN: i8 = 1;
+  pub const ENUM_MAX: i8 = 5;
+  pub const ENUM_VALUES: &'static [Self] = &[
+    Self::Merge,
+    Self::Add,
+    Self::Subtract,
+    Self::Intersect,
+    Self::Exclude,
+  ];
+  /// Returns the variant's name or "" if unknown.
+  pub fn variant_name(self) -> Option<&'static str> {
+    match self {
+      Self::Merge => Some("Merge"),
+      Self::Add => Some("Add"),
+      Self::Subtract => Some("Subtract"),
+      Self::Intersect => Some("Intersect"),
+      Self::Exclude => Some("Exclude"),
+      _ => None,
+    }
+  }
+}
+impl ::core::fmt::Debug for MergeMode {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+    if let Some(name) = self.variant_name() {
+      f.write_str(name)
+    } else {
+      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
+    }
+  }
+}
+impl<'a> ::flatbuffers::Follow<'a> for MergeMode {
+  type Inner = Self;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    let b = unsafe { ::flatbuffers::read_scalar_at::<i8>(buf, loc) };
+    Self(b)
+  }
+}
+
+impl ::flatbuffers::Push for MergeMode {
+    type Output = MergeMode;
+    #[inline]
+    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
+        unsafe { ::flatbuffers::emplace_scalar::<i8>(dst, self.0) };
+    }
+}
+
+impl ::flatbuffers::EndianScalar for MergeMode {
+  type Scalar = i8;
+  #[inline]
+  fn to_little_endian(self) -> i8 {
+    self.0.to_le()
+  }
+  #[inline]
+  #[allow(clippy::wrong_self_convention)]
+  fn from_little_endian(v: i8) -> Self {
+    let b = i8::from_le(v);
+    Self(b)
+  }
+}
+
+impl<'a> ::flatbuffers::Verifiable for MergeMode {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    i8::run_verifier(v, pos)
+  }
+}
+
+impl ::flatbuffers::SimpleToVerifyInSlice for MergeMode {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_DASH_KIND: i8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
@@ -2402,10 +2587,10 @@ impl ColorValueT {
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_SHAPE_ITEM: u8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_SHAPE_ITEM: u8 = 13;
+pub const ENUM_MAX_SHAPE_ITEM: u8 = 18;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_SHAPE_ITEM: [ShapeItem; 14] = [
+pub const ENUM_VALUES_SHAPE_ITEM: [ShapeItem; 19] = [
   ShapeItem::NONE,
   ShapeItem::GroupShape,
   ShapeItem::RectShape,
@@ -2420,6 +2605,11 @@ pub const ENUM_VALUES_SHAPE_ITEM: [ShapeItem; 14] = [
   ShapeItem::PolystarShape,
   ShapeItem::RoundedCornersShape,
   ShapeItem::RepeaterShape,
+  ShapeItem::ZigZagShape,
+  ShapeItem::OffsetPathShape,
+  ShapeItem::PuckerBloatShape,
+  ShapeItem::TwistShape,
+  ShapeItem::MergePathsShape,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -2441,9 +2631,14 @@ impl ShapeItem {
   pub const PolystarShape: Self = Self(11);
   pub const RoundedCornersShape: Self = Self(12);
   pub const RepeaterShape: Self = Self(13);
+  pub const ZigZagShape: Self = Self(14);
+  pub const OffsetPathShape: Self = Self(15);
+  pub const PuckerBloatShape: Self = Self(16);
+  pub const TwistShape: Self = Self(17);
+  pub const MergePathsShape: Self = Self(18);
 
   pub const ENUM_MIN: u8 = 0;
-  pub const ENUM_MAX: u8 = 13;
+  pub const ENUM_MAX: u8 = 18;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::NONE,
     Self::GroupShape,
@@ -2459,6 +2654,11 @@ impl ShapeItem {
     Self::PolystarShape,
     Self::RoundedCornersShape,
     Self::RepeaterShape,
+    Self::ZigZagShape,
+    Self::OffsetPathShape,
+    Self::PuckerBloatShape,
+    Self::TwistShape,
+    Self::MergePathsShape,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -2477,6 +2677,11 @@ impl ShapeItem {
       Self::PolystarShape => Some("PolystarShape"),
       Self::RoundedCornersShape => Some("RoundedCornersShape"),
       Self::RepeaterShape => Some("RepeaterShape"),
+      Self::ZigZagShape => Some("ZigZagShape"),
+      Self::OffsetPathShape => Some("OffsetPathShape"),
+      Self::PuckerBloatShape => Some("PuckerBloatShape"),
+      Self::TwistShape => Some("TwistShape"),
+      Self::MergePathsShape => Some("MergePathsShape"),
       _ => None,
     }
   }
@@ -2551,6 +2756,11 @@ pub enum ShapeItemT {
   PolystarShape(alloc::boxed::Box<PolystarShapeT>),
   RoundedCornersShape(alloc::boxed::Box<RoundedCornersShapeT>),
   RepeaterShape(alloc::boxed::Box<RepeaterShapeT>),
+  ZigZagShape(alloc::boxed::Box<ZigZagShapeT>),
+  OffsetPathShape(alloc::boxed::Box<OffsetPathShapeT>),
+  PuckerBloatShape(alloc::boxed::Box<PuckerBloatShapeT>),
+  TwistShape(alloc::boxed::Box<TwistShapeT>),
+  MergePathsShape(alloc::boxed::Box<MergePathsShapeT>),
 }
 impl Default for ShapeItemT {
   fn default() -> Self {
@@ -2574,6 +2784,11 @@ impl ShapeItemT {
       Self::PolystarShape(_) => ShapeItem::PolystarShape,
       Self::RoundedCornersShape(_) => ShapeItem::RoundedCornersShape,
       Self::RepeaterShape(_) => ShapeItem::RepeaterShape,
+      Self::ZigZagShape(_) => ShapeItem::ZigZagShape,
+      Self::OffsetPathShape(_) => ShapeItem::OffsetPathShape,
+      Self::PuckerBloatShape(_) => ShapeItem::PuckerBloatShape,
+      Self::TwistShape(_) => ShapeItem::TwistShape,
+      Self::MergePathsShape(_) => ShapeItem::MergePathsShape,
     }
   }
   pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(&self, fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>) -> Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>> {
@@ -2592,6 +2807,11 @@ impl ShapeItemT {
       Self::PolystarShape(v) => Some(v.pack(fbb).as_union_value()),
       Self::RoundedCornersShape(v) => Some(v.pack(fbb).as_union_value()),
       Self::RepeaterShape(v) => Some(v.pack(fbb).as_union_value()),
+      Self::ZigZagShape(v) => Some(v.pack(fbb).as_union_value()),
+      Self::OffsetPathShape(v) => Some(v.pack(fbb).as_union_value()),
+      Self::PuckerBloatShape(v) => Some(v.pack(fbb).as_union_value()),
+      Self::TwistShape(v) => Some(v.pack(fbb).as_union_value()),
+      Self::MergePathsShape(v) => Some(v.pack(fbb).as_union_value()),
     }
   }
   /// If the union variant matches, return the owned GroupShapeT, setting the union to NONE.
@@ -2866,6 +3086,111 @@ impl ShapeItemT {
   /// If the union variant matches, return a mutable reference to the RepeaterShapeT.
   pub fn as_repeater_shape_mut(&mut self) -> Option<&mut RepeaterShapeT> {
     if let Self::RepeaterShape(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned ZigZagShapeT, setting the union to NONE.
+  pub fn take_zig_zag_shape(&mut self) -> Option<alloc::boxed::Box<ZigZagShapeT>> {
+    if let Self::ZigZagShape(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::ZigZagShape(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the ZigZagShapeT.
+  pub fn as_zig_zag_shape(&self) -> Option<&ZigZagShapeT> {
+    if let Self::ZigZagShape(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the ZigZagShapeT.
+  pub fn as_zig_zag_shape_mut(&mut self) -> Option<&mut ZigZagShapeT> {
+    if let Self::ZigZagShape(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned OffsetPathShapeT, setting the union to NONE.
+  pub fn take_offset_path_shape(&mut self) -> Option<alloc::boxed::Box<OffsetPathShapeT>> {
+    if let Self::OffsetPathShape(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::OffsetPathShape(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the OffsetPathShapeT.
+  pub fn as_offset_path_shape(&self) -> Option<&OffsetPathShapeT> {
+    if let Self::OffsetPathShape(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the OffsetPathShapeT.
+  pub fn as_offset_path_shape_mut(&mut self) -> Option<&mut OffsetPathShapeT> {
+    if let Self::OffsetPathShape(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned PuckerBloatShapeT, setting the union to NONE.
+  pub fn take_pucker_bloat_shape(&mut self) -> Option<alloc::boxed::Box<PuckerBloatShapeT>> {
+    if let Self::PuckerBloatShape(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::PuckerBloatShape(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the PuckerBloatShapeT.
+  pub fn as_pucker_bloat_shape(&self) -> Option<&PuckerBloatShapeT> {
+    if let Self::PuckerBloatShape(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the PuckerBloatShapeT.
+  pub fn as_pucker_bloat_shape_mut(&mut self) -> Option<&mut PuckerBloatShapeT> {
+    if let Self::PuckerBloatShape(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned TwistShapeT, setting the union to NONE.
+  pub fn take_twist_shape(&mut self) -> Option<alloc::boxed::Box<TwistShapeT>> {
+    if let Self::TwistShape(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::TwistShape(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the TwistShapeT.
+  pub fn as_twist_shape(&self) -> Option<&TwistShapeT> {
+    if let Self::TwistShape(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the TwistShapeT.
+  pub fn as_twist_shape_mut(&mut self) -> Option<&mut TwistShapeT> {
+    if let Self::TwistShape(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned MergePathsShapeT, setting the union to NONE.
+  pub fn take_merge_paths_shape(&mut self) -> Option<alloc::boxed::Box<MergePathsShapeT>> {
+    if let Self::MergePathsShape(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::MergePathsShape(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the MergePathsShapeT.
+  pub fn as_merge_paths_shape(&self) -> Option<&MergePathsShapeT> {
+    if let Self::MergePathsShape(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the MergePathsShapeT.
+  pub fn as_merge_paths_shape_mut(&mut self) -> Option<&mut MergePathsShapeT> {
+    if let Self::MergePathsShape(v) = self { Some(v.as_mut()) } else { None }
   }
 }
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
@@ -13930,6 +14255,1354 @@ impl RepeaterShapeT {
     })
   }
 }
+pub enum ZigZagShapeOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// Replaces each segment of the paths above it with `ridges` zig zags.
+pub struct ZigZagShape<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for ZigZagShape<'a> {
+  type Inner = ZigZagShape<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> ZigZagShape<'a> {
+  pub const VT_SIZE_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_SIZE: ::flatbuffers::VOffsetT = 6;
+  pub const VT_RIDGES_TYPE: ::flatbuffers::VOffsetT = 8;
+  pub const VT_RIDGES: ::flatbuffers::VOffsetT = 10;
+  pub const VT_POINT: ::flatbuffers::VOffsetT = 12;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    ZigZagShape { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args ZigZagShapeArgs
+  ) -> ::flatbuffers::WIPOffset<ZigZagShape<'bldr>> {
+    let mut builder = ZigZagShapeBuilder::new(_fbb);
+    if let Some(x) = args.ridges { builder.add_ridges(x); }
+    if let Some(x) = args.size { builder.add_size(x); }
+    builder.add_point(args.point);
+    builder.add_ridges_type(args.ridges_type);
+    builder.add_size_type(args.size_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> ZigZagShapeT {
+    let size = match self.size_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.size_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.size_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let ridges = match self.ridges_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.ridges_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.ridges_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let point = self.point();
+    ZigZagShapeT {
+      size,
+      ridges,
+      point,
+    }
+  }
+
+  #[inline]
+  pub fn size_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(ZigZagShape::VT_SIZE_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  /// How far the points stand off the path.
+  #[inline]
+  pub fn size(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(ZigZagShape::VT_SIZE, None)}
+  }
+  #[inline]
+  pub fn ridges_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(ZigZagShape::VT_RIDGES_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn ridges(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(ZigZagShape::VT_RIDGES, None)}
+  }
+  #[inline]
+  pub fn point(&self) -> ZigZagPoint {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ZigZagPoint>(ZigZagShape::VT_POINT, Some(ZigZagPoint::Corner)).unwrap()}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn size_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.size_type() == ScalarValue::StaticScalar {
+      self.size().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn size_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.size_type() == ScalarValue::AnimatedScalar {
+      self.size().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn ridges_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.ridges_type() == ScalarValue::StaticScalar {
+      self.ridges().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn ridges_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.ridges_type() == ScalarValue::AnimatedScalar {
+      self.ridges().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for ZigZagShape<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<ScalarValue, _>("size_type", Self::VT_SIZE_TYPE, "size", Self::VT_SIZE, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("ridges_type", Self::VT_RIDGES_TYPE, "ridges", Self::VT_RIDGES, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_field::<ZigZagPoint>("point", Self::VT_POINT, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct ZigZagShapeArgs {
+    pub size_type: ScalarValue,
+    pub size: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub ridges_type: ScalarValue,
+    pub ridges: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub point: ZigZagPoint,
+}
+impl<'a> Default for ZigZagShapeArgs {
+  #[inline]
+  fn default() -> Self {
+    ZigZagShapeArgs {
+      size_type: ScalarValue::NONE,
+      size: None,
+      ridges_type: ScalarValue::NONE,
+      ridges: None,
+      point: ZigZagPoint::Corner,
+    }
+  }
+}
+
+pub struct ZigZagShapeBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> ZigZagShapeBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_size_type(&mut self, size_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(ZigZagShape::VT_SIZE_TYPE, size_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_size(&mut self, size: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(ZigZagShape::VT_SIZE, size);
+  }
+  #[inline]
+  pub fn add_ridges_type(&mut self, ridges_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(ZigZagShape::VT_RIDGES_TYPE, ridges_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_ridges(&mut self, ridges: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(ZigZagShape::VT_RIDGES, ridges);
+  }
+  #[inline]
+  pub fn add_point(&mut self, point: ZigZagPoint) {
+    self.fbb_.push_slot::<ZigZagPoint>(ZigZagShape::VT_POINT, point, ZigZagPoint::Corner);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> ZigZagShapeBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    ZigZagShapeBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<ZigZagShape<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for ZigZagShape<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("ZigZagShape");
+      ds.field("size_type", &self.size_type());
+      match self.size_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.size_as_static_scalar() {
+            ds.field("size", &x)
+          } else {
+            ds.field("size", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.size_as_animated_scalar() {
+            ds.field("size", &x)
+          } else {
+            ds.field("size", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("size", &x)
+        },
+      };
+      ds.field("ridges_type", &self.ridges_type());
+      match self.ridges_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.ridges_as_static_scalar() {
+            ds.field("ridges", &x)
+          } else {
+            ds.field("ridges", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.ridges_as_animated_scalar() {
+            ds.field("ridges", &x)
+          } else {
+            ds.field("ridges", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("ridges", &x)
+        },
+      };
+      ds.field("point", &self.point());
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct ZigZagShapeT {
+  pub size: ScalarValueT,
+  pub ridges: ScalarValueT,
+  pub point: ZigZagPoint,
+}
+impl Default for ZigZagShapeT {
+  fn default() -> Self {
+    Self {
+      size: ScalarValueT::NONE,
+      ridges: ScalarValueT::NONE,
+      point: ZigZagPoint::Corner,
+    }
+  }
+}
+impl ZigZagShapeT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<ZigZagShape<'b>> {
+    let size_type = self.size.scalar_value_type();
+    let size = self.size.pack(_fbb);
+    let ridges_type = self.ridges.scalar_value_type();
+    let ridges = self.ridges.pack(_fbb);
+    let point = self.point;
+    ZigZagShape::create(_fbb, &ZigZagShapeArgs{
+      size_type,
+      size,
+      ridges_type,
+      ridges,
+      point,
+    })
+  }
+}
+pub enum OffsetPathShapeOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// Grows (positive) or shrinks (negative) the paths above it.
+pub struct OffsetPathShape<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for OffsetPathShape<'a> {
+  type Inner = OffsetPathShape<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> OffsetPathShape<'a> {
+  pub const VT_AMOUNT_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_AMOUNT: ::flatbuffers::VOffsetT = 6;
+  pub const VT_JOIN: ::flatbuffers::VOffsetT = 8;
+  pub const VT_MITER_LIMIT_TYPE: ::flatbuffers::VOffsetT = 10;
+  pub const VT_MITER_LIMIT: ::flatbuffers::VOffsetT = 12;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    OffsetPathShape { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args OffsetPathShapeArgs
+  ) -> ::flatbuffers::WIPOffset<OffsetPathShape<'bldr>> {
+    let mut builder = OffsetPathShapeBuilder::new(_fbb);
+    if let Some(x) = args.miter_limit { builder.add_miter_limit(x); }
+    if let Some(x) = args.amount { builder.add_amount(x); }
+    builder.add_miter_limit_type(args.miter_limit_type);
+    builder.add_join(args.join);
+    builder.add_amount_type(args.amount_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> OffsetPathShapeT {
+    let amount = match self.amount_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.amount_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.amount_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let join = self.join();
+    let miter_limit = match self.miter_limit_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.miter_limit_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.miter_limit_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    OffsetPathShapeT {
+      amount,
+      join,
+      miter_limit,
+    }
+  }
+
+  #[inline]
+  pub fn amount_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(OffsetPathShape::VT_AMOUNT_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn amount(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(OffsetPathShape::VT_AMOUNT, None)}
+  }
+  #[inline]
+  pub fn join(&self) -> LineJoin {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<LineJoin>(OffsetPathShape::VT_JOIN, Some(LineJoin::Miter)).unwrap()}
+  }
+  #[inline]
+  pub fn miter_limit_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(OffsetPathShape::VT_MITER_LIMIT_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn miter_limit(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(OffsetPathShape::VT_MITER_LIMIT, None)}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn amount_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.amount_type() == ScalarValue::StaticScalar {
+      self.amount().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn amount_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.amount_type() == ScalarValue::AnimatedScalar {
+      self.amount().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn miter_limit_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.miter_limit_type() == ScalarValue::StaticScalar {
+      self.miter_limit().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn miter_limit_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.miter_limit_type() == ScalarValue::AnimatedScalar {
+      self.miter_limit().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for OffsetPathShape<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<ScalarValue, _>("amount_type", Self::VT_AMOUNT_TYPE, "amount", Self::VT_AMOUNT, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_field::<LineJoin>("join", Self::VT_JOIN, false)?
+     .visit_union::<ScalarValue, _>("miter_limit_type", Self::VT_MITER_LIMIT_TYPE, "miter_limit", Self::VT_MITER_LIMIT, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .finish();
+    Ok(())
+  }
+}
+pub struct OffsetPathShapeArgs {
+    pub amount_type: ScalarValue,
+    pub amount: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub join: LineJoin,
+    pub miter_limit_type: ScalarValue,
+    pub miter_limit: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+}
+impl<'a> Default for OffsetPathShapeArgs {
+  #[inline]
+  fn default() -> Self {
+    OffsetPathShapeArgs {
+      amount_type: ScalarValue::NONE,
+      amount: None,
+      join: LineJoin::Miter,
+      miter_limit_type: ScalarValue::NONE,
+      miter_limit: None,
+    }
+  }
+}
+
+pub struct OffsetPathShapeBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> OffsetPathShapeBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_amount_type(&mut self, amount_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(OffsetPathShape::VT_AMOUNT_TYPE, amount_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_amount(&mut self, amount: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(OffsetPathShape::VT_AMOUNT, amount);
+  }
+  #[inline]
+  pub fn add_join(&mut self, join: LineJoin) {
+    self.fbb_.push_slot::<LineJoin>(OffsetPathShape::VT_JOIN, join, LineJoin::Miter);
+  }
+  #[inline]
+  pub fn add_miter_limit_type(&mut self, miter_limit_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(OffsetPathShape::VT_MITER_LIMIT_TYPE, miter_limit_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_miter_limit(&mut self, miter_limit: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(OffsetPathShape::VT_MITER_LIMIT, miter_limit);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> OffsetPathShapeBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    OffsetPathShapeBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<OffsetPathShape<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for OffsetPathShape<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("OffsetPathShape");
+      ds.field("amount_type", &self.amount_type());
+      match self.amount_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.amount_as_static_scalar() {
+            ds.field("amount", &x)
+          } else {
+            ds.field("amount", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.amount_as_animated_scalar() {
+            ds.field("amount", &x)
+          } else {
+            ds.field("amount", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("amount", &x)
+        },
+      };
+      ds.field("join", &self.join());
+      ds.field("miter_limit_type", &self.miter_limit_type());
+      match self.miter_limit_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.miter_limit_as_static_scalar() {
+            ds.field("miter_limit", &x)
+          } else {
+            ds.field("miter_limit", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.miter_limit_as_animated_scalar() {
+            ds.field("miter_limit", &x)
+          } else {
+            ds.field("miter_limit", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("miter_limit", &x)
+        },
+      };
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct OffsetPathShapeT {
+  pub amount: ScalarValueT,
+  pub join: LineJoin,
+  pub miter_limit: ScalarValueT,
+}
+impl Default for OffsetPathShapeT {
+  fn default() -> Self {
+    Self {
+      amount: ScalarValueT::NONE,
+      join: LineJoin::Miter,
+      miter_limit: ScalarValueT::NONE,
+    }
+  }
+}
+impl OffsetPathShapeT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<OffsetPathShape<'b>> {
+    let amount_type = self.amount.scalar_value_type();
+    let amount = self.amount.pack(_fbb);
+    let join = self.join;
+    let miter_limit_type = self.miter_limit.scalar_value_type();
+    let miter_limit = self.miter_limit.pack(_fbb);
+    OffsetPathShape::create(_fbb, &OffsetPathShapeArgs{
+      amount_type,
+      amount,
+      join,
+      miter_limit_type,
+      miter_limit,
+    })
+  }
+}
+pub enum PuckerBloatShapeOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// Percent. Positive bloats (vertices pulled in, curves bulge), negative puckers.
+pub struct PuckerBloatShape<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for PuckerBloatShape<'a> {
+  type Inner = PuckerBloatShape<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> PuckerBloatShape<'a> {
+  pub const VT_AMOUNT_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_AMOUNT: ::flatbuffers::VOffsetT = 6;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    PuckerBloatShape { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args PuckerBloatShapeArgs
+  ) -> ::flatbuffers::WIPOffset<PuckerBloatShape<'bldr>> {
+    let mut builder = PuckerBloatShapeBuilder::new(_fbb);
+    if let Some(x) = args.amount { builder.add_amount(x); }
+    builder.add_amount_type(args.amount_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> PuckerBloatShapeT {
+    let amount = match self.amount_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.amount_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.amount_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    PuckerBloatShapeT {
+      amount,
+    }
+  }
+
+  #[inline]
+  pub fn amount_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(PuckerBloatShape::VT_AMOUNT_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn amount(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(PuckerBloatShape::VT_AMOUNT, None)}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn amount_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.amount_type() == ScalarValue::StaticScalar {
+      self.amount().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn amount_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.amount_type() == ScalarValue::AnimatedScalar {
+      self.amount().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for PuckerBloatShape<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<ScalarValue, _>("amount_type", Self::VT_AMOUNT_TYPE, "amount", Self::VT_AMOUNT, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .finish();
+    Ok(())
+  }
+}
+pub struct PuckerBloatShapeArgs {
+    pub amount_type: ScalarValue,
+    pub amount: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+}
+impl<'a> Default for PuckerBloatShapeArgs {
+  #[inline]
+  fn default() -> Self {
+    PuckerBloatShapeArgs {
+      amount_type: ScalarValue::NONE,
+      amount: None,
+    }
+  }
+}
+
+pub struct PuckerBloatShapeBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> PuckerBloatShapeBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_amount_type(&mut self, amount_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(PuckerBloatShape::VT_AMOUNT_TYPE, amount_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_amount(&mut self, amount: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(PuckerBloatShape::VT_AMOUNT, amount);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> PuckerBloatShapeBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    PuckerBloatShapeBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<PuckerBloatShape<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for PuckerBloatShape<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("PuckerBloatShape");
+      ds.field("amount_type", &self.amount_type());
+      match self.amount_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.amount_as_static_scalar() {
+            ds.field("amount", &x)
+          } else {
+            ds.field("amount", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.amount_as_animated_scalar() {
+            ds.field("amount", &x)
+          } else {
+            ds.field("amount", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("amount", &x)
+        },
+      };
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct PuckerBloatShapeT {
+  pub amount: ScalarValueT,
+}
+impl Default for PuckerBloatShapeT {
+  fn default() -> Self {
+    Self {
+      amount: ScalarValueT::NONE,
+    }
+  }
+}
+impl PuckerBloatShapeT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<PuckerBloatShape<'b>> {
+    let amount_type = self.amount.scalar_value_type();
+    let amount = self.amount.pack(_fbb);
+    PuckerBloatShape::create(_fbb, &PuckerBloatShapeArgs{
+      amount_type,
+      amount,
+    })
+  }
+}
+pub enum TwistShapeOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// Rotates the paths above it by `angle` degrees at `center`, less further out.
+pub struct TwistShape<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for TwistShape<'a> {
+  type Inner = TwistShape<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> TwistShape<'a> {
+  pub const VT_ANGLE_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_ANGLE: ::flatbuffers::VOffsetT = 6;
+  pub const VT_CENTER_TYPE: ::flatbuffers::VOffsetT = 8;
+  pub const VT_CENTER: ::flatbuffers::VOffsetT = 10;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    TwistShape { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args TwistShapeArgs
+  ) -> ::flatbuffers::WIPOffset<TwistShape<'bldr>> {
+    let mut builder = TwistShapeBuilder::new(_fbb);
+    if let Some(x) = args.center { builder.add_center(x); }
+    if let Some(x) = args.angle { builder.add_angle(x); }
+    builder.add_center_type(args.center_type);
+    builder.add_angle_type(args.angle_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> TwistShapeT {
+    let angle = match self.angle_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.angle_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.angle_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let center = match self.center_type() {
+      VectorValue::NONE => VectorValueT::NONE,
+      VectorValue::StaticVector => VectorValueT::StaticVector(alloc::boxed::Box::new(
+        self.center_as_static_vector()
+            .expect("Invalid union table, expected `VectorValue::StaticVector`.")
+            .unpack()
+      )),
+      VectorValue::AnimatedVector => VectorValueT::AnimatedVector(alloc::boxed::Box::new(
+        self.center_as_animated_vector()
+            .expect("Invalid union table, expected `VectorValue::AnimatedVector`.")
+            .unpack()
+      )),
+      _ => VectorValueT::NONE,
+    };
+    TwistShapeT {
+      angle,
+      center,
+    }
+  }
+
+  #[inline]
+  pub fn angle_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(TwistShape::VT_ANGLE_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn angle(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(TwistShape::VT_ANGLE, None)}
+  }
+  #[inline]
+  pub fn center_type(&self) -> VectorValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<VectorValue>(TwistShape::VT_CENTER_TYPE, Some(VectorValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn center(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(TwistShape::VT_CENTER, None)}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn angle_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.angle_type() == ScalarValue::StaticScalar {
+      self.angle().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn angle_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.angle_type() == ScalarValue::AnimatedScalar {
+      self.angle().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn center_as_static_vector(&self) -> Option<StaticVector<'a>> {
+    if self.center_type() == VectorValue::StaticVector {
+      self.center().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticVector::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn center_as_animated_vector(&self) -> Option<AnimatedVector<'a>> {
+    if self.center_type() == VectorValue::AnimatedVector {
+      self.center().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedVector::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for TwistShape<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<ScalarValue, _>("angle_type", Self::VT_ANGLE_TYPE, "angle", Self::VT_ANGLE, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<VectorValue, _>("center_type", Self::VT_CENTER_TYPE, "center", Self::VT_CENTER, false, |key, v, pos| {
+        match key {
+          VectorValue::StaticVector => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticVector>>("VectorValue::StaticVector", pos),
+          VectorValue::AnimatedVector => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedVector>>("VectorValue::AnimatedVector", pos),
+          _ => Ok(()),
+        }
+     })?
+     .finish();
+    Ok(())
+  }
+}
+pub struct TwistShapeArgs {
+    pub angle_type: ScalarValue,
+    pub angle: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub center_type: VectorValue,
+    pub center: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+}
+impl<'a> Default for TwistShapeArgs {
+  #[inline]
+  fn default() -> Self {
+    TwistShapeArgs {
+      angle_type: ScalarValue::NONE,
+      angle: None,
+      center_type: VectorValue::NONE,
+      center: None,
+    }
+  }
+}
+
+pub struct TwistShapeBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> TwistShapeBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_angle_type(&mut self, angle_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(TwistShape::VT_ANGLE_TYPE, angle_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_angle(&mut self, angle: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(TwistShape::VT_ANGLE, angle);
+  }
+  #[inline]
+  pub fn add_center_type(&mut self, center_type: VectorValue) {
+    self.fbb_.push_slot::<VectorValue>(TwistShape::VT_CENTER_TYPE, center_type, VectorValue::NONE);
+  }
+  #[inline]
+  pub fn add_center(&mut self, center: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(TwistShape::VT_CENTER, center);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> TwistShapeBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    TwistShapeBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<TwistShape<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for TwistShape<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("TwistShape");
+      ds.field("angle_type", &self.angle_type());
+      match self.angle_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.angle_as_static_scalar() {
+            ds.field("angle", &x)
+          } else {
+            ds.field("angle", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.angle_as_animated_scalar() {
+            ds.field("angle", &x)
+          } else {
+            ds.field("angle", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("angle", &x)
+        },
+      };
+      ds.field("center_type", &self.center_type());
+      match self.center_type() {
+        VectorValue::StaticVector => {
+          if let Some(x) = self.center_as_static_vector() {
+            ds.field("center", &x)
+          } else {
+            ds.field("center", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        VectorValue::AnimatedVector => {
+          if let Some(x) = self.center_as_animated_vector() {
+            ds.field("center", &x)
+          } else {
+            ds.field("center", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("center", &x)
+        },
+      };
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct TwistShapeT {
+  pub angle: ScalarValueT,
+  pub center: VectorValueT,
+}
+impl Default for TwistShapeT {
+  fn default() -> Self {
+    Self {
+      angle: ScalarValueT::NONE,
+      center: VectorValueT::NONE,
+    }
+  }
+}
+impl TwistShapeT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<TwistShape<'b>> {
+    let angle_type = self.angle.scalar_value_type();
+    let angle = self.angle.pack(_fbb);
+    let center_type = self.center.vector_value_type();
+    let center = self.center.pack(_fbb);
+    TwistShape::create(_fbb, &TwistShapeArgs{
+      angle_type,
+      angle,
+      center_type,
+      center,
+    })
+  }
+}
+pub enum MergePathsShapeOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// Combines the paths above it into one.
+pub struct MergePathsShape<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for MergePathsShape<'a> {
+  type Inner = MergePathsShape<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> MergePathsShape<'a> {
+  pub const VT_MODE: ::flatbuffers::VOffsetT = 4;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    MergePathsShape { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args MergePathsShapeArgs
+  ) -> ::flatbuffers::WIPOffset<MergePathsShape<'bldr>> {
+    let mut builder = MergePathsShapeBuilder::new(_fbb);
+    builder.add_mode(args.mode);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> MergePathsShapeT {
+    let mode = self.mode();
+    MergePathsShapeT {
+      mode,
+    }
+  }
+
+  #[inline]
+  pub fn mode(&self) -> MergeMode {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<MergeMode>(MergePathsShape::VT_MODE, Some(MergeMode::Merge)).unwrap()}
+  }
+}
+
+impl ::flatbuffers::Verifiable for MergePathsShape<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_field::<MergeMode>("mode", Self::VT_MODE, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct MergePathsShapeArgs {
+    pub mode: MergeMode,
+}
+impl<'a> Default for MergePathsShapeArgs {
+  #[inline]
+  fn default() -> Self {
+    MergePathsShapeArgs {
+      mode: MergeMode::Merge,
+    }
+  }
+}
+
+pub struct MergePathsShapeBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> MergePathsShapeBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_mode(&mut self, mode: MergeMode) {
+    self.fbb_.push_slot::<MergeMode>(MergePathsShape::VT_MODE, mode, MergeMode::Merge);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> MergePathsShapeBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    MergePathsShapeBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<MergePathsShape<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for MergePathsShape<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("MergePathsShape");
+      ds.field("mode", &self.mode());
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct MergePathsShapeT {
+  pub mode: MergeMode,
+}
+impl Default for MergePathsShapeT {
+  fn default() -> Self {
+    Self {
+      mode: MergeMode::Merge,
+    }
+  }
+}
+impl MergePathsShapeT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<MergePathsShape<'b>> {
+    let mode = self.mode;
+    MergePathsShape::create(_fbb, &MergePathsShapeArgs{
+      mode,
+    })
+  }
+}
 pub enum GroupShapeOffset {}
 #[derive(Copy, Clone, PartialEq)]
 
@@ -14195,6 +15868,31 @@ impl<'a> Shape<'a> {
             .expect("Invalid union table, expected `ShapeItem::RepeaterShape`.")
             .unpack()
       )),
+      ShapeItem::ZigZagShape => ShapeItemT::ZigZagShape(alloc::boxed::Box::new(
+        self.item_as_zig_zag_shape()
+            .expect("Invalid union table, expected `ShapeItem::ZigZagShape`.")
+            .unpack()
+      )),
+      ShapeItem::OffsetPathShape => ShapeItemT::OffsetPathShape(alloc::boxed::Box::new(
+        self.item_as_offset_path_shape()
+            .expect("Invalid union table, expected `ShapeItem::OffsetPathShape`.")
+            .unpack()
+      )),
+      ShapeItem::PuckerBloatShape => ShapeItemT::PuckerBloatShape(alloc::boxed::Box::new(
+        self.item_as_pucker_bloat_shape()
+            .expect("Invalid union table, expected `ShapeItem::PuckerBloatShape`.")
+            .unpack()
+      )),
+      ShapeItem::TwistShape => ShapeItemT::TwistShape(alloc::boxed::Box::new(
+        self.item_as_twist_shape()
+            .expect("Invalid union table, expected `ShapeItem::TwistShape`.")
+            .unpack()
+      )),
+      ShapeItem::MergePathsShape => ShapeItemT::MergePathsShape(alloc::boxed::Box::new(
+        self.item_as_merge_paths_shape()
+            .expect("Invalid union table, expected `ShapeItem::MergePathsShape`.")
+            .unpack()
+      )),
       _ => ShapeItemT::NONE,
     };
     let uid = self.uid();
@@ -14444,6 +16142,81 @@ impl<'a> Shape<'a> {
     }
   }
 
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn item_as_zig_zag_shape(&self) -> Option<ZigZagShape<'a>> {
+    if self.item_type() == ShapeItem::ZigZagShape {
+      self.item().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { ZigZagShape::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn item_as_offset_path_shape(&self) -> Option<OffsetPathShape<'a>> {
+    if self.item_type() == ShapeItem::OffsetPathShape {
+      self.item().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { OffsetPathShape::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn item_as_pucker_bloat_shape(&self) -> Option<PuckerBloatShape<'a>> {
+    if self.item_type() == ShapeItem::PuckerBloatShape {
+      self.item().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { PuckerBloatShape::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn item_as_twist_shape(&self) -> Option<TwistShape<'a>> {
+    if self.item_type() == ShapeItem::TwistShape {
+      self.item().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { TwistShape::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn item_as_merge_paths_shape(&self) -> Option<MergePathsShape<'a>> {
+    if self.item_type() == ShapeItem::MergePathsShape {
+      self.item().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { MergePathsShape::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
 }
 
 impl ::flatbuffers::Verifiable for Shape<'_> {
@@ -14467,6 +16240,11 @@ impl ::flatbuffers::Verifiable for Shape<'_> {
           ShapeItem::PolystarShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<PolystarShape>>("ShapeItem::PolystarShape", pos),
           ShapeItem::RoundedCornersShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<RoundedCornersShape>>("ShapeItem::RoundedCornersShape", pos),
           ShapeItem::RepeaterShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<RepeaterShape>>("ShapeItem::RepeaterShape", pos),
+          ShapeItem::ZigZagShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<ZigZagShape>>("ShapeItem::ZigZagShape", pos),
+          ShapeItem::OffsetPathShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<OffsetPathShape>>("ShapeItem::OffsetPathShape", pos),
+          ShapeItem::PuckerBloatShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<PuckerBloatShape>>("ShapeItem::PuckerBloatShape", pos),
+          ShapeItem::TwistShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<TwistShape>>("ShapeItem::TwistShape", pos),
+          ShapeItem::MergePathsShape => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<MergePathsShape>>("ShapeItem::MergePathsShape", pos),
           _ => Ok(()),
         }
      })?
@@ -14633,6 +16411,41 @@ impl ::core::fmt::Debug for Shape<'_> {
             ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
           }
         },
+        ShapeItem::ZigZagShape => {
+          if let Some(x) = self.item_as_zig_zag_shape() {
+            ds.field("item", &x)
+          } else {
+            ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ShapeItem::OffsetPathShape => {
+          if let Some(x) = self.item_as_offset_path_shape() {
+            ds.field("item", &x)
+          } else {
+            ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ShapeItem::PuckerBloatShape => {
+          if let Some(x) = self.item_as_pucker_bloat_shape() {
+            ds.field("item", &x)
+          } else {
+            ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ShapeItem::TwistShape => {
+          if let Some(x) = self.item_as_twist_shape() {
+            ds.field("item", &x)
+          } else {
+            ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ShapeItem::MergePathsShape => {
+          if let Some(x) = self.item_as_merge_paths_shape() {
+            ds.field("item", &x)
+          } else {
+            ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
         _ => {
           let x: Option<()> = None;
           ds.field("item", &x)
@@ -14709,6 +16522,8 @@ impl<'a> Mask<'a> {
   pub const VT_EXPANSION_TYPE: ::flatbuffers::VOffsetT = 18;
   pub const VT_EXPANSION: ::flatbuffers::VOffsetT = 20;
   pub const VT_NAME: ::flatbuffers::VOffsetT = 22;
+  pub const VT_FEATHER_TYPE: ::flatbuffers::VOffsetT = 24;
+  pub const VT_FEATHER: ::flatbuffers::VOffsetT = 26;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -14720,11 +16535,13 @@ impl<'a> Mask<'a> {
     args: &'args MaskArgs<'args>
   ) -> ::flatbuffers::WIPOffset<Mask<'bldr>> {
     let mut builder = MaskBuilder::new(_fbb);
+    if let Some(x) = args.feather { builder.add_feather(x); }
     if let Some(x) = args.name { builder.add_name(x); }
     if let Some(x) = args.expansion { builder.add_expansion(x); }
     if let Some(x) = args.opacity { builder.add_opacity(x); }
     if let Some(x) = args.path { builder.add_path(x); }
     builder.add_uid(args.uid);
+    builder.add_feather_type(args.feather_type);
     builder.add_expansion_type(args.expansion_type);
     builder.add_inverted(args.inverted);
     builder.add_mode(args.mode);
@@ -14782,6 +16599,20 @@ impl<'a> Mask<'a> {
     let name = self.name().map(|x| {
       alloc::string::ToString::to_string(x)
     });
+    let feather = match self.feather_type() {
+      VectorValue::NONE => VectorValueT::NONE,
+      VectorValue::StaticVector => VectorValueT::StaticVector(alloc::boxed::Box::new(
+        self.feather_as_static_vector()
+            .expect("Invalid union table, expected `VectorValue::StaticVector`.")
+            .unpack()
+      )),
+      VectorValue::AnimatedVector => VectorValueT::AnimatedVector(alloc::boxed::Box::new(
+        self.feather_as_animated_vector()
+            .expect("Invalid union table, expected `VectorValue::AnimatedVector`.")
+            .unpack()
+      )),
+      _ => VectorValueT::NONE,
+    };
     MaskT {
       uid,
       path,
@@ -14790,6 +16621,7 @@ impl<'a> Mask<'a> {
       inverted,
       expansion,
       name,
+      feather,
     }
   }
 
@@ -14864,6 +16696,21 @@ impl<'a> Mask<'a> {
     // Created from valid Table for this object
     // which contains a valid value in this slot
     unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<&str>>(Mask::VT_NAME, None)}
+  }
+  #[inline]
+  pub fn feather_type(&self) -> VectorValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<VectorValue>(Mask::VT_FEATHER_TYPE, Some(VectorValue::NONE)).unwrap()}
+  }
+  /// Softens the edge: x and y widths in pixels.
+  #[inline]
+  pub fn feather(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Mask::VT_FEATHER, None)}
   }
   #[inline]
   #[allow(non_snake_case)]
@@ -14955,6 +16802,36 @@ impl<'a> Mask<'a> {
     }
   }
 
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn feather_as_static_vector(&self) -> Option<StaticVector<'a>> {
+    if self.feather_type() == VectorValue::StaticVector {
+      self.feather().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticVector::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn feather_as_animated_vector(&self) -> Option<AnimatedVector<'a>> {
+    if self.feather_type() == VectorValue::AnimatedVector {
+      self.feather().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedVector::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
 }
 
 impl ::flatbuffers::Verifiable for Mask<'_> {
@@ -14988,6 +16865,13 @@ impl ::flatbuffers::Verifiable for Mask<'_> {
         }
      })?
      .visit_field::<::flatbuffers::ForwardsUOffset<&str>>("name", Self::VT_NAME, false)?
+     .visit_union::<VectorValue, _>("feather_type", Self::VT_FEATHER_TYPE, "feather", Self::VT_FEATHER, false, |key, v, pos| {
+        match key {
+          VectorValue::StaticVector => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticVector>>("VectorValue::StaticVector", pos),
+          VectorValue::AnimatedVector => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedVector>>("VectorValue::AnimatedVector", pos),
+          _ => Ok(()),
+        }
+     })?
      .finish();
     Ok(())
   }
@@ -15003,6 +16887,8 @@ pub struct MaskArgs<'a> {
     pub expansion_type: ScalarValue,
     pub expansion: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
     pub name: Option<::flatbuffers::WIPOffset<&'a str>>,
+    pub feather_type: VectorValue,
+    pub feather: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
 }
 impl<'a> Default for MaskArgs<'a> {
   #[inline]
@@ -15018,6 +16904,8 @@ impl<'a> Default for MaskArgs<'a> {
       expansion_type: ScalarValue::NONE,
       expansion: None,
       name: None,
+      feather_type: VectorValue::NONE,
+      feather: None,
     }
   }
 }
@@ -15066,6 +16954,14 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> MaskBuilder<'a, 'b, A> {
   #[inline]
   pub fn add_name(&mut self, name: ::flatbuffers::WIPOffset<&'b  str>) {
     self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Mask::VT_NAME, name);
+  }
+  #[inline]
+  pub fn add_feather_type(&mut self, feather_type: VectorValue) {
+    self.fbb_.push_slot::<VectorValue>(Mask::VT_FEATHER_TYPE, feather_type, VectorValue::NONE);
+  }
+  #[inline]
+  pub fn add_feather(&mut self, feather: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Mask::VT_FEATHER, feather);
   }
   #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> MaskBuilder<'a, 'b, A> {
@@ -15152,6 +17048,27 @@ impl ::core::fmt::Debug for Mask<'_> {
         },
       };
       ds.field("name", &self.name());
+      ds.field("feather_type", &self.feather_type());
+      match self.feather_type() {
+        VectorValue::StaticVector => {
+          if let Some(x) = self.feather_as_static_vector() {
+            ds.field("feather", &x)
+          } else {
+            ds.field("feather", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        VectorValue::AnimatedVector => {
+          if let Some(x) = self.feather_as_animated_vector() {
+            ds.field("feather", &x)
+          } else {
+            ds.field("feather", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("feather", &x)
+        },
+      };
       ds.finish()
   }
 }
@@ -15165,6 +17082,7 @@ pub struct MaskT {
   pub inverted: bool,
   pub expansion: ScalarValueT,
   pub name: Option<alloc::string::String>,
+  pub feather: VectorValueT,
 }
 impl Default for MaskT {
   fn default() -> Self {
@@ -15176,6 +17094,7 @@ impl Default for MaskT {
       inverted: false,
       expansion: ScalarValueT::NONE,
       name: None,
+      feather: VectorValueT::NONE,
     }
   }
 }
@@ -15196,6 +17115,8 @@ impl MaskT {
     let name = self.name.as_ref().map(|x|{
       _fbb.create_string(x)
     });
+    let feather_type = self.feather.vector_value_type();
+    let feather = self.feather.pack(_fbb);
     Mask::create(_fbb, &MaskArgs{
       uid,
       path_type,
@@ -15207,6 +17128,8 @@ impl MaskT {
       expansion_type,
       expansion,
       name,
+      feather_type,
+      feather,
     })
   }
 }
@@ -15945,6 +17868,7 @@ impl<'a> ::flatbuffers::Follow<'a> for TextLayer<'a> {
 impl<'a> TextLayer<'a> {
   pub const VT_DOCUMENTS: ::flatbuffers::VOffsetT = 4;
   pub const VT_ANIMATORS: ::flatbuffers::VOffsetT = 6;
+  pub const VT_PATH: ::flatbuffers::VOffsetT = 8;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -15956,6 +17880,7 @@ impl<'a> TextLayer<'a> {
     args: &'args TextLayerArgs<'args>
   ) -> ::flatbuffers::WIPOffset<TextLayer<'bldr>> {
     let mut builder = TextLayerBuilder::new(_fbb);
+    if let Some(x) = args.path { builder.add_path(x); }
     if let Some(x) = args.animators { builder.add_animators(x); }
     if let Some(x) = args.documents { builder.add_documents(x); }
     builder.finish()
@@ -15968,9 +17893,13 @@ impl<'a> TextLayer<'a> {
     let animators = self.animators().map(|x| {
       x.iter().map(|t| t.unpack()).collect()
     });
+    let path = self.path().map(|x| {
+      alloc::boxed::Box::new(x.unpack())
+    });
     TextLayerT {
       documents,
       animators,
+      path,
     }
   }
 
@@ -15990,6 +17919,14 @@ impl<'a> TextLayer<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<TextAnimator>>>>(TextLayer::VT_ANIMATORS, None)}
   }
+  /// Lay the text along one of the layer's masks.
+  #[inline]
+  pub fn path(&self) -> Option<TextPath<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<TextPath>>(TextLayer::VT_PATH, None)}
+  }
 }
 
 impl ::flatbuffers::Verifiable for TextLayer<'_> {
@@ -16000,6 +17937,7 @@ impl ::flatbuffers::Verifiable for TextLayer<'_> {
     v.visit_table(pos)?
      .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<TextDocument>>>>("documents", Self::VT_DOCUMENTS, false)?
      .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<TextAnimator>>>>("animators", Self::VT_ANIMATORS, false)?
+     .visit_field::<::flatbuffers::ForwardsUOffset<TextPath>>("path", Self::VT_PATH, false)?
      .finish();
     Ok(())
   }
@@ -16007,6 +17945,7 @@ impl ::flatbuffers::Verifiable for TextLayer<'_> {
 pub struct TextLayerArgs<'a> {
     pub documents: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<TextDocument<'a>>>>>,
     pub animators: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<TextAnimator<'a>>>>>,
+    pub path: Option<::flatbuffers::WIPOffset<TextPath<'a>>>,
 }
 impl<'a> Default for TextLayerArgs<'a> {
   #[inline]
@@ -16014,6 +17953,7 @@ impl<'a> Default for TextLayerArgs<'a> {
     TextLayerArgs {
       documents: None,
       animators: None,
+      path: None,
     }
   }
 }
@@ -16030,6 +17970,10 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> TextLayerBuilder<'a, 'b, A> {
   #[inline]
   pub fn add_animators(&mut self, animators: ::flatbuffers::WIPOffset<::flatbuffers::Vector<'b , ::flatbuffers::ForwardsUOffset<TextAnimator<'b >>>>) {
     self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(TextLayer::VT_ANIMATORS, animators);
+  }
+  #[inline]
+  pub fn add_path(&mut self, path: ::flatbuffers::WIPOffset<TextPath<'b >>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<TextPath>>(TextLayer::VT_PATH, path);
   }
   #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> TextLayerBuilder<'a, 'b, A> {
@@ -16051,6 +17995,7 @@ impl ::core::fmt::Debug for TextLayer<'_> {
     let mut ds = f.debug_struct("TextLayer");
       ds.field("documents", &self.documents());
       ds.field("animators", &self.animators());
+      ds.field("path", &self.path());
       ds.finish()
   }
 }
@@ -16059,12 +18004,14 @@ impl ::core::fmt::Debug for TextLayer<'_> {
 pub struct TextLayerT {
   pub documents: Option<alloc::vec::Vec<TextDocumentT>>,
   pub animators: Option<alloc::vec::Vec<TextAnimatorT>>,
+  pub path: Option<alloc::boxed::Box<TextPathT>>,
 }
 impl Default for TextLayerT {
   fn default() -> Self {
     Self {
       documents: None,
       animators: None,
+      path: None,
     }
   }
 }
@@ -16079,9 +18026,428 @@ impl TextLayerT {
     let animators = self.animators.as_ref().map(|x|{
       let w: alloc::vec::Vec<_> = x.iter().map(|t| t.pack(_fbb)).collect();_fbb.create_vector(&w)
     });
+    let path = self.path.as_ref().map(|x|{
+      x.pack(_fbb)
+    });
     TextLayer::create(_fbb, &TextLayerArgs{
       documents,
       animators,
+      path,
+    })
+  }
+}
+pub enum TextPathOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+pub struct TextPath<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for TextPath<'a> {
+  type Inner = TextPath<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> TextPath<'a> {
+  pub const VT_MASK: ::flatbuffers::VOffsetT = 4;
+  pub const VT_FIRST_MARGIN_TYPE: ::flatbuffers::VOffsetT = 6;
+  pub const VT_FIRST_MARGIN: ::flatbuffers::VOffsetT = 8;
+  pub const VT_LAST_MARGIN_TYPE: ::flatbuffers::VOffsetT = 10;
+  pub const VT_LAST_MARGIN: ::flatbuffers::VOffsetT = 12;
+  pub const VT_REVERSE: ::flatbuffers::VOffsetT = 14;
+  pub const VT_PERPENDICULAR: ::flatbuffers::VOffsetT = 16;
+  pub const VT_FORCE_ALIGNMENT: ::flatbuffers::VOffsetT = 18;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    TextPath { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args TextPathArgs
+  ) -> ::flatbuffers::WIPOffset<TextPath<'bldr>> {
+    let mut builder = TextPathBuilder::new(_fbb);
+    if let Some(x) = args.last_margin { builder.add_last_margin(x); }
+    if let Some(x) = args.first_margin { builder.add_first_margin(x); }
+    builder.add_mask(args.mask);
+    builder.add_force_alignment(args.force_alignment);
+    builder.add_perpendicular(args.perpendicular);
+    builder.add_reverse(args.reverse);
+    builder.add_last_margin_type(args.last_margin_type);
+    builder.add_first_margin_type(args.first_margin_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> TextPathT {
+    let mask = self.mask();
+    let first_margin = match self.first_margin_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.first_margin_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.first_margin_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let last_margin = match self.last_margin_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.last_margin_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.last_margin_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let reverse = self.reverse();
+    let perpendicular = self.perpendicular();
+    let force_alignment = self.force_alignment();
+    TextPathT {
+      mask,
+      first_margin,
+      last_margin,
+      reverse,
+      perpendicular,
+      force_alignment,
+    }
+  }
+
+  /// Index into `Layer.masks`.
+  #[inline]
+  pub fn mask(&self) -> i32 {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<i32>(TextPath::VT_MASK, Some(0)).unwrap()}
+  }
+  #[inline]
+  pub fn first_margin_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(TextPath::VT_FIRST_MARGIN_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn first_margin(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(TextPath::VT_FIRST_MARGIN, None)}
+  }
+  #[inline]
+  pub fn last_margin_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(TextPath::VT_LAST_MARGIN_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn last_margin(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(TextPath::VT_LAST_MARGIN, None)}
+  }
+  #[inline]
+  pub fn reverse(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(TextPath::VT_REVERSE, Some(false)).unwrap()}
+  }
+  /// Turn each character to follow the path.
+  #[inline]
+  pub fn perpendicular(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(TextPath::VT_PERPENDICULAR, Some(true)).unwrap()}
+  }
+  /// Spread the characters over the whole path.
+  #[inline]
+  pub fn force_alignment(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(TextPath::VT_FORCE_ALIGNMENT, Some(false)).unwrap()}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn first_margin_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.first_margin_type() == ScalarValue::StaticScalar {
+      self.first_margin().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn first_margin_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.first_margin_type() == ScalarValue::AnimatedScalar {
+      self.first_margin().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn last_margin_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.last_margin_type() == ScalarValue::StaticScalar {
+      self.last_margin().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn last_margin_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.last_margin_type() == ScalarValue::AnimatedScalar {
+      self.last_margin().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for TextPath<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_field::<i32>("mask", Self::VT_MASK, false)?
+     .visit_union::<ScalarValue, _>("first_margin_type", Self::VT_FIRST_MARGIN_TYPE, "first_margin", Self::VT_FIRST_MARGIN, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("last_margin_type", Self::VT_LAST_MARGIN_TYPE, "last_margin", Self::VT_LAST_MARGIN, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_field::<bool>("reverse", Self::VT_REVERSE, false)?
+     .visit_field::<bool>("perpendicular", Self::VT_PERPENDICULAR, false)?
+     .visit_field::<bool>("force_alignment", Self::VT_FORCE_ALIGNMENT, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct TextPathArgs {
+    pub mask: i32,
+    pub first_margin_type: ScalarValue,
+    pub first_margin: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub last_margin_type: ScalarValue,
+    pub last_margin: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub reverse: bool,
+    pub perpendicular: bool,
+    pub force_alignment: bool,
+}
+impl<'a> Default for TextPathArgs {
+  #[inline]
+  fn default() -> Self {
+    TextPathArgs {
+      mask: 0,
+      first_margin_type: ScalarValue::NONE,
+      first_margin: None,
+      last_margin_type: ScalarValue::NONE,
+      last_margin: None,
+      reverse: false,
+      perpendicular: true,
+      force_alignment: false,
+    }
+  }
+}
+
+pub struct TextPathBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> TextPathBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_mask(&mut self, mask: i32) {
+    self.fbb_.push_slot::<i32>(TextPath::VT_MASK, mask, 0);
+  }
+  #[inline]
+  pub fn add_first_margin_type(&mut self, first_margin_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(TextPath::VT_FIRST_MARGIN_TYPE, first_margin_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_first_margin(&mut self, first_margin: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(TextPath::VT_FIRST_MARGIN, first_margin);
+  }
+  #[inline]
+  pub fn add_last_margin_type(&mut self, last_margin_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(TextPath::VT_LAST_MARGIN_TYPE, last_margin_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_last_margin(&mut self, last_margin: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(TextPath::VT_LAST_MARGIN, last_margin);
+  }
+  #[inline]
+  pub fn add_reverse(&mut self, reverse: bool) {
+    self.fbb_.push_slot::<bool>(TextPath::VT_REVERSE, reverse, false);
+  }
+  #[inline]
+  pub fn add_perpendicular(&mut self, perpendicular: bool) {
+    self.fbb_.push_slot::<bool>(TextPath::VT_PERPENDICULAR, perpendicular, true);
+  }
+  #[inline]
+  pub fn add_force_alignment(&mut self, force_alignment: bool) {
+    self.fbb_.push_slot::<bool>(TextPath::VT_FORCE_ALIGNMENT, force_alignment, false);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> TextPathBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    TextPathBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<TextPath<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for TextPath<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("TextPath");
+      ds.field("mask", &self.mask());
+      ds.field("first_margin_type", &self.first_margin_type());
+      match self.first_margin_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.first_margin_as_static_scalar() {
+            ds.field("first_margin", &x)
+          } else {
+            ds.field("first_margin", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.first_margin_as_animated_scalar() {
+            ds.field("first_margin", &x)
+          } else {
+            ds.field("first_margin", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("first_margin", &x)
+        },
+      };
+      ds.field("last_margin_type", &self.last_margin_type());
+      match self.last_margin_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.last_margin_as_static_scalar() {
+            ds.field("last_margin", &x)
+          } else {
+            ds.field("last_margin", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.last_margin_as_animated_scalar() {
+            ds.field("last_margin", &x)
+          } else {
+            ds.field("last_margin", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("last_margin", &x)
+        },
+      };
+      ds.field("reverse", &self.reverse());
+      ds.field("perpendicular", &self.perpendicular());
+      ds.field("force_alignment", &self.force_alignment());
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextPathT {
+  pub mask: i32,
+  pub first_margin: ScalarValueT,
+  pub last_margin: ScalarValueT,
+  pub reverse: bool,
+  pub perpendicular: bool,
+  pub force_alignment: bool,
+}
+impl Default for TextPathT {
+  fn default() -> Self {
+    Self {
+      mask: 0,
+      first_margin: ScalarValueT::NONE,
+      last_margin: ScalarValueT::NONE,
+      reverse: false,
+      perpendicular: true,
+      force_alignment: false,
+    }
+  }
+}
+impl TextPathT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<TextPath<'b>> {
+    let mask = self.mask;
+    let first_margin_type = self.first_margin.scalar_value_type();
+    let first_margin = self.first_margin.pack(_fbb);
+    let last_margin_type = self.last_margin.scalar_value_type();
+    let last_margin = self.last_margin.pack(_fbb);
+    let reverse = self.reverse;
+    let perpendicular = self.perpendicular;
+    let force_alignment = self.force_alignment;
+    TextPath::create(_fbb, &TextPathArgs{
+      mask,
+      first_margin_type,
+      first_margin,
+      last_margin_type,
+      last_margin,
+      reverse,
+      perpendicular,
+      force_alignment,
     })
   }
 }
@@ -17011,6 +19377,8 @@ impl<'a> TextDocument<'a> {
   pub const VT_STROKE: ::flatbuffers::VOffsetT = 22;
   pub const VT_STROKE_WIDTH: ::flatbuffers::VOffsetT = 24;
   pub const VT_STROKE_OVER_FILL: ::flatbuffers::VOffsetT = 26;
+  pub const VT_BOX_SIZE: ::flatbuffers::VOffsetT = 28;
+  pub const VT_BOX_POSITION: ::flatbuffers::VOffsetT = 30;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -17022,6 +19390,8 @@ impl<'a> TextDocument<'a> {
     args: &'args TextDocumentArgs<'args>
   ) -> ::flatbuffers::WIPOffset<TextDocument<'bldr>> {
     let mut builder = TextDocumentBuilder::new(_fbb);
+    if let Some(x) = args.box_position { builder.add_box_position(x); }
+    if let Some(x) = args.box_size { builder.add_box_size(x); }
     builder.add_stroke_width(args.stroke_width);
     if let Some(x) = args.stroke { builder.add_stroke(x); }
     if let Some(x) = args.fill { builder.add_fill(x); }
@@ -17058,6 +19428,12 @@ impl<'a> TextDocument<'a> {
     });
     let stroke_width = self.stroke_width();
     let stroke_over_fill = self.stroke_over_fill();
+    let box_size = self.box_size().map(|x| {
+      x.into_iter().collect()
+    });
+    let box_position = self.box_position().map(|x| {
+      x.into_iter().collect()
+    });
     TextDocumentT {
       time,
       text,
@@ -17071,6 +19447,8 @@ impl<'a> TextDocument<'a> {
       stroke,
       stroke_width,
       stroke_over_fill,
+      box_size,
+      box_position,
     }
   }
 
@@ -17164,6 +19542,22 @@ impl<'a> TextDocument<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<bool>(TextDocument::VT_STROKE_OVER_FILL, Some(false)).unwrap()}
   }
+  /// Box (paragraph) text: [width, height] of the box lines wrap inside. Empty means point text.
+  #[inline]
+  pub fn box_size(&self) -> Option<::flatbuffers::Vector<'a, f32>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'a, f32>>>(TextDocument::VT_BOX_SIZE, None)}
+  }
+  /// [x, y] of the box's top left corner.
+  #[inline]
+  pub fn box_position(&self) -> Option<::flatbuffers::Vector<'a, f32>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'a, f32>>>(TextDocument::VT_BOX_POSITION, None)}
+  }
 }
 
 impl ::flatbuffers::Verifiable for TextDocument<'_> {
@@ -17184,6 +19578,8 @@ impl ::flatbuffers::Verifiable for TextDocument<'_> {
      .visit_field::<Rgba>("stroke", Self::VT_STROKE, false)?
      .visit_field::<f32>("stroke_width", Self::VT_STROKE_WIDTH, false)?
      .visit_field::<bool>("stroke_over_fill", Self::VT_STROKE_OVER_FILL, false)?
+     .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, f32>>>("box_size", Self::VT_BOX_SIZE, false)?
+     .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, f32>>>("box_position", Self::VT_BOX_POSITION, false)?
      .finish();
     Ok(())
   }
@@ -17201,6 +19597,8 @@ pub struct TextDocumentArgs<'a> {
     pub stroke: Option<&'a Rgba>,
     pub stroke_width: f32,
     pub stroke_over_fill: bool,
+    pub box_size: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, f32>>>,
+    pub box_position: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, f32>>>,
 }
 impl<'a> Default for TextDocumentArgs<'a> {
   #[inline]
@@ -17218,6 +19616,8 @@ impl<'a> Default for TextDocumentArgs<'a> {
       stroke: None,
       stroke_width: 0.0,
       stroke_over_fill: false,
+      box_size: None,
+      box_position: None,
     }
   }
 }
@@ -17276,6 +19676,14 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> TextDocumentBuilder<'a, 'b, A
     self.fbb_.push_slot::<bool>(TextDocument::VT_STROKE_OVER_FILL, stroke_over_fill, false);
   }
   #[inline]
+  pub fn add_box_size(&mut self, box_size: ::flatbuffers::WIPOffset<::flatbuffers::Vector<'b , f32>>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(TextDocument::VT_BOX_SIZE, box_size);
+  }
+  #[inline]
+  pub fn add_box_position(&mut self, box_position: ::flatbuffers::WIPOffset<::flatbuffers::Vector<'b , f32>>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(TextDocument::VT_BOX_POSITION, box_position);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> TextDocumentBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     TextDocumentBuilder {
@@ -17305,6 +19713,8 @@ impl ::core::fmt::Debug for TextDocument<'_> {
       ds.field("stroke", &self.stroke());
       ds.field("stroke_width", &self.stroke_width());
       ds.field("stroke_over_fill", &self.stroke_over_fill());
+      ds.field("box_size", &self.box_size());
+      ds.field("box_position", &self.box_position());
       ds.finish()
   }
 }
@@ -17323,6 +19733,8 @@ pub struct TextDocumentT {
   pub stroke: Option<RgbaT>,
   pub stroke_width: f32,
   pub stroke_over_fill: bool,
+  pub box_size: Option<alloc::vec::Vec<f32>>,
+  pub box_position: Option<alloc::vec::Vec<f32>>,
 }
 impl Default for TextDocumentT {
   fn default() -> Self {
@@ -17339,6 +19751,8 @@ impl Default for TextDocumentT {
       stroke: None,
       stroke_width: 0.0,
       stroke_over_fill: false,
+      box_size: None,
+      box_position: None,
     }
   }
 }
@@ -17365,6 +19779,12 @@ impl TextDocumentT {
     let stroke = stroke_tmp.as_ref();
     let stroke_width = self.stroke_width;
     let stroke_over_fill = self.stroke_over_fill;
+    let box_size = self.box_size.as_ref().map(|x|{
+      _fbb.create_vector(x)
+    });
+    let box_position = self.box_position.as_ref().map(|x|{
+      _fbb.create_vector(x)
+    });
     TextDocument::create(_fbb, &TextDocumentArgs{
       time,
       text,
@@ -17378,6 +19798,8 @@ impl TextDocumentT {
       stroke,
       stroke_width,
       stroke_over_fill,
+      box_size,
+      box_position,
     })
   }
 }

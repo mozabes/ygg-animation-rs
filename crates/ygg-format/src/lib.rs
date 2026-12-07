@@ -20,6 +20,8 @@ pub enum DecodeError {
     NotAnAnimation,
     Gzip(std::io::Error),
     Invalid(flatbuffers::InvalidFlatbuffer),
+    /// The file lists a feature this runtime cannot draw (`Animation.required_features`).
+    NeedsFeature(&'static str),
 }
 
 impl std::fmt::Display for DecodeError {
@@ -30,6 +32,7 @@ impl std::fmt::Display for DecodeError {
             ),
             DecodeError::Gzip(e) => write!(f, "could not inflate the .yggabz bytes: {e}"),
             DecodeError::Invalid(e) => write!(f, "the file is damaged: {e}"),
+            DecodeError::NeedsFeature(name) => write!(f, "This file needs a feature this player does not have ({name}); update ygg-animation"),
         }
     }
 }
@@ -40,19 +43,37 @@ pub fn is_gzip(data: &[u8]) -> bool {
     data.len() > 2 && data[0] == 0x1f && data[1] == 0x8b
 }
 
-/// Decode `.yggab` or `.yggabz` bytes.
+/// Decode `.yggab` or `.yggabz` bytes into something this runtime can draw.
 pub fn decode(data: &[u8]) -> Result<AnimationT, DecodeError> {
+    check_supported(parse(data)?)
+}
+
+/// Decode without asking whether it can be drawn: for tools that only read the file.
+pub fn parse(data: &[u8]) -> Result<AnimationT, DecodeError> {
     if is_gzip(data) {
         let mut out = Vec::new();
         flate2::read::GzDecoder::new(data).read_to_end(&mut out).map_err(DecodeError::Gzip)?;
-        deserialize(&out)
+        read(&out)
     } else {
-        deserialize(data)
+        read(data)
     }
+}
+
+/// Shaping (path modifiers, merge paths, mask feather, box text, text on a path) is not drawn here
+/// yet: refuse rather than draw the file wrong.
+fn check_supported(anim: AnimationT) -> Result<AnimationT, DecodeError> {
+    if anim.required_features.iter().flatten().any(|f| *f == Feature::Shaping) {
+        return Err(DecodeError::NeedsFeature("shaping"));
+    }
+    Ok(anim)
 }
 
 /// Decode plain `.yggab` bytes.
 pub fn deserialize(data: &[u8]) -> Result<AnimationT, DecodeError> {
+    check_supported(read(data)?)
+}
+
+fn read(data: &[u8]) -> Result<AnimationT, DecodeError> {
     if data.len() < 8 || !animation_buffer_has_identifier(data) {
         return Err(DecodeError::NotAnAnimation);
     }

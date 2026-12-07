@@ -50,7 +50,7 @@ fn main() {
     let mut total = 0;
     for name in names.iter().filter(|n| only.is_empty() || only.iter().any(|o| *o == *n)) {
         let bytes = std::fs::read(repo.join("samples").join(format!("{name}.yggab"))).unwrap();
-        let anim = ygg_format::decode(&bytes).unwrap();
+        let Ok(anim) = ygg_format::decode(&bytes) else { continue };
         let images = ygg_software::Images::from_animation(&anim);
         let (w, h) = (anim.width as u32, anim.height as u32);
         let frame = Frame::fitted(&anim, w, h);

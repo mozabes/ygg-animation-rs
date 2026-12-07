@@ -59,7 +59,7 @@ impl Sum {
 fn main() {
     for file in std::env::args().skip(1) {
         let bytes = std::fs::read(&file).unwrap();
-        let a = match decode(&bytes) {
+        let a = match parse(&bytes) {
             Ok(a) => a,
             Err(e) => {
                 println!("{} ERROR {e}", Path::new(&file).file_name().unwrap().to_string_lossy());

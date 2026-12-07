@@ -35,7 +35,12 @@ fn golden_frames_match_on_the_gpu() {
         let file = entry.file_name().to_string_lossy().to_string();
         let Some(name) = file.strip_suffix("-0.png") else { continue };
         let limit = KNOWN.iter().find(|(n, _)| *n == name).map_or(0.3, |(_, l)| *l);
-        let anim = ygg_format::decode(&std::fs::read(repo.join("samples").join(format!("{name}.yggab"))).unwrap()).unwrap();
+        let anim = match ygg_format::decode(&std::fs::read(repo.join("samples").join(format!("{name}.yggab"))).unwrap()) {
+            Ok(anim) => anim,
+            // Features this runtime says it cannot draw.
+            Err(ygg_format::DecodeError::NeedsFeature(_)) => continue,
+            Err(e) => panic!("{name}: {e}"),
+        };
         let images = ygg_software::Images::from_animation(&anim);
         let frame = Frame::fitted(&anim, anim.width as u32, anim.height as u32);
         for (k, t) in [0.05f64, 0.5, 0.95].iter().enumerate() {
