@@ -1,0 +1,14 @@
+[package]
+name = "ygg-software"
+description = "CPU backend for ygg-scene frames, drawn with tiny-skia: the no-GPU reference and golden-frame source"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ygg-scene = { path = "../ygg-scene" }
+tiny-skia = "0.12"
+ygg-format = { path = "../ygg-format" }
+
+[dev-dependencies]
+ygg-core = { path = "../ygg-core" }

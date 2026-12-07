@@ -1,0 +1,206 @@
+//! `Scene` is the seam between evaluating an animation and drawing it. The evaluator (ygg-core)
+//! resolves keyframes, parenting, modifiers and repeaters into a tree of draw operations in
+//! device pixels; backends (ygg-software, ygg-wgpu) only draw it. A scene holds no keyframes, no
+//! expressions and no schema types.
+//!
+//! The semantics are the ones in ygg-animation's docs/spec-rendering.md, which follow lottie-web
+//! (and After Effects where lottie-web is wrong). Structure mirrors how the Canvas 2D player draws:
+//!
+//! * [`Node::Draw`]: one fill, stroke, solid rectangle or image, with its own alpha and blend mode.
+//!   A layer that does not need isolating is just a run of these (the blend mode applies per paint,
+//!   as the TypeScript player does).
+//! * [`Node::Clip`]: draw `body` clipped to a path (a precomp's rectangle, a lone mask).
+//! * [`Node::Isolated`]: draw `body` into a surface of its own, apply masks, then the matte, then
+//!   composite the result once with `opacity` and `blend`.
+
+mod affine;
+pub use affine::Affine;
+
+/// One cubic contour. `i[k]` / `o[k]` are the absolute in / out control points of vertex `k`
+/// (lottie-web's internal model); a closed contour joins the last vertex back to the first.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Contour {
+    pub v: Vec<[f64; 2]>,
+    pub i: Vec<[f64; 2]>,
+    pub o: Vec<[f64; 2]>,
+    pub closed: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Blend {
+    #[default]
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FillRule {
+    #[default]
+    NonZero,
+    EvenOdd,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Cap {
+    #[default]
+    Butt,
+    Round,
+    Square,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Join {
+    #[default]
+    Miter,
+    Round,
+    Bevel,
+}
+
+/// A gradient stop with colour channels and alpha in 0..1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stop {
+    pub position: f32,
+    pub rgba: [f32; 4],
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Paint {
+    /// 8-bit channels (the player floors fills and rounds gradient stops, as Canvas 2D strings do).
+    Solid([u8; 3]),
+    Linear { from: [f64; 2], to: [f64; 2], stops: Vec<Stop> },
+    /// Two-point conical with a zero-radius focal circle: from `focal` out to the circle at `center`.
+    Radial { focal: [f64; 2], center: [f64; 2], radius: f64, stops: Vec<Stop> },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct StrokeStyle {
+    pub width: f64,
+    pub cap: Cap,
+    pub join: Join,
+    /// `None` leaves the canvas default (10).
+    pub miter_limit: Option<f64>,
+    /// Dash lengths and phase, in the stroke's (local) units.
+    pub dash: Option<(Vec<f64>, f64)>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Shape {
+    /// Contours are filled together (one path).
+    Fill { contours: Vec<Contour>, rule: FillRule },
+    /// Contours are stroked as one path (a shape's contours do not double up; separate shapes are separate draws).
+    Stroke { contours: Vec<Contour>, style: StrokeStyle },
+    /// `0 0 w h` in local space (a solid layer).
+    Rect { w: f64, h: f64 },
+    /// The picture of `Animation.images[index]`, drawn at `0 0 w h` in local space, bilinear.
+    Image { index: usize, w: f64, h: f64 },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Draw {
+    pub shape: Shape,
+    /// Local space to device pixels. Contours and rectangles are in local space.
+    pub transform: Affine,
+    pub paint: Paint,
+    pub alpha: f32,
+    pub blend: Blend,
+}
+
+/// Draw `body` only where `contours` (in `transform` space, non-zero rule) cover.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Clip {
+    pub transform: Affine,
+    pub contours: Vec<Contour>,
+    pub body: Vec<Node>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MaskMode {
+    Add,
+    Subtract,
+    Intersect,
+    Difference,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mask {
+    pub mode: MaskMode,
+    pub inverted: bool,
+    /// 0..1.
+    pub opacity: f32,
+    /// Pixels in local space; grows (or, negative, shrinks) coverage by stroking the outline.
+    pub expansion: f64,
+    /// `None`: an open or empty outline, which covers nothing.
+    pub contour: Option<Contour>,
+    pub transform: Affine,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MatteKind {
+    Alpha,
+    InvertedAlpha,
+    Luma,
+    InvertedLuma,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Matte {
+    pub kind: MatteKind,
+    /// The matte source drawn on its own at full opacity; empty if there is none (nothing shows
+    /// through a plain matte, everything does through an inverted alpha one).
+    pub source: Vec<Node>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Isolated {
+    pub opacity: f32,
+    pub blend: Blend,
+    pub body: Vec<Node>,
+    pub masks: Vec<Mask>,
+    pub matte: Option<Matte>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Node {
+    Draw(Draw),
+    Clip(Clip),
+    Isolated(Isolated),
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Scene {
+    /// Target size in device pixels.
+    pub width: u32,
+    pub height: u32,
+    pub nodes: Vec<Node>,
+}
+
+impl Scene {
+    /// Number of nodes, counting nested ones.
+    pub fn count(&self) -> usize {
+        fn go(nodes: &[Node]) -> usize {
+            nodes
+                .iter()
+                .map(|n| match n {
+                    Node::Draw(_) => 1,
+                    Node::Clip(c) => 1 + go(&c.body),
+                    Node::Isolated(i) => 1 + go(&i.body) + i.matte.as_ref().map_or(0, |m| go(&m.source)),
+                })
+                .sum()
+        }
+        go(&self.nodes)
+    }
+}

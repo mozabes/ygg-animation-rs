@@ -1,0 +1,10 @@
+[package]
+name = "ygg-core"
+description = "Evaluator for ygg-animation: keyframes, transforms, shape geometry and modifiers resolved to a ygg-scene frame"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ygg-format = { path = "../ygg-format" }
+ygg-scene = { path = "../ygg-scene" }

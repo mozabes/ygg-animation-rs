@@ -1,0 +1,8 @@
+[package]
+name = "ygg-scene"
+description = "The frame scene: what a ygg-animation frame resolves to, independent of any renderer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
