@@ -24,9 +24,25 @@ impl Images {
         )
     }
 
+    /// How many times a picture of `natural_width` pixels drawn into a `w`-wide box under `m` is
+    /// worth halving (the TS player's rule: only when shown at under half its size).
+    pub fn level_for(m: &Affine, w: f64, natural_width: u32) -> u32 {
+        let shown = (m.a * m.d - m.b * m.c).abs().sqrt() * w;
+        let ratio = if shown > 0.0 { natural_width as f64 / shown } else { 1.0 };
+        if ratio >= 2.0 { ratio.log2().floor() as u32 } else { 0 }
+    }
+
+    /// The picture at a shrink level (0 is the picture itself).
+    pub fn picture(&self, index: usize, level: u32) -> Option<std::rc::Rc<sk::Pixmap>> {
+        if level == 0 {
+            return Some(std::rc::Rc::new(self.0.get(index)?.as_ref()?.clone()));
+        }
+        self.shrunk(index, level)
+    }
+
     /// The picture halved `level` times (2x2 box average each time), made once and kept: a picture
     /// shown at under half its size is drawn from one of these instead of aliasing.
-    fn shrunk(&self, index: usize, level: u32) -> Option<std::rc::Rc<sk::Pixmap>> {
+    pub fn shrunk(&self, index: usize, level: u32) -> Option<std::rc::Rc<sk::Pixmap>> {
         if let Some(p) = self.1.borrow().get(&(index, level)) {
             return Some(p.clone());
         }

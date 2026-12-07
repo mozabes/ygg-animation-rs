@@ -1,0 +1,18 @@
+[package]
+name = "ygg-wgpu"
+description = "GPU backend for ygg-scene frames: wgpu (Vulkan, Metal, DX12, or WebGPU in the browser), one WGSL shader set"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ygg-scene = { path = "../ygg-scene" }
+wgpu = "31"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+tiny-skia = "0.12"
+ygg-software = { path = "../ygg-software" }
+
+[dev-dependencies]
+ygg-core = { path = "../ygg-core" }
+ygg-format = { path = "../ygg-format" }
