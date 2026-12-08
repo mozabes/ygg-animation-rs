@@ -30,13 +30,13 @@ let pixmap = gpu.render(&scene, &images);
 
 ## How it is checked
 
-The TypeScript player is pixel-checked against lottie-web, and its output is stored as 99 golden PNGs
-(33 samples at three frames each). This repo draws the same frames from the same `.yggab` files and
+The TypeScript player is pixel-checked against lottie-web, and its output is stored as golden PNGs, three frames per sample. This runtime draws 35 of the samples (105 frames; the rest need text
+or shaping). It draws the same frames from the same `.yggab` files and
 applies the same rule: composite over mid-grey, count the pixels whose worst channel differs by more than
 48/255, fail above 0.3% of the picture.
 
 ```bash
-cargo test --release                  # decode parity with the TS reader (49 files) + both golden tests
+cargo test --release                  # decode parity with the TS reader (every sample) + both golden tests
 cargo run -p ygg-software --release --example golden     # per-frame report, CPU
 cargo run -p ygg-wgpu --release --example golden         # per-frame report, GPU
 cargo run -p ygg-wgpu --release --example bench -- ../ygg-animation/samples/showcase/*.yggab --size 960
@@ -45,7 +45,7 @@ cargo run -p ygg-wgpu --release --example bench -- ../ygg-animation/samples/show
 The tests look for `../ygg-animation` next to this folder and skip when it is missing (and the GPU
 test skips when there is no adapter).
 
-Results at the time of writing: **CPU 99 of 99** frames within 0.3%. **GPU 95 of 99** within 0.3%; the other
+Results at the time of writing: **CPU 105 of 105** frames within 0.3%. **GPU 101 of 105** within 0.3%; the other
 four (`alpha-matte` ×3 at 0.34%, `gradients` frame 3 at 2.05%) differ only in edge coverage. WebGPU
 offers 4x MSAA at most, Skia's coverage is analytic along x and 4 sub-scanlines along y, and on a large
 axis-aligned shape at a sub-pixel position the two land a quarter pixel apart. Those frames are held to
