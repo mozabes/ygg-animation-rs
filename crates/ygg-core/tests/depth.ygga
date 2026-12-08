@@ -1,0 +1,9 @@
+{
+  "name": "3d slots", "width": 200, "height": 150, "outPoint": 60,
+  "layers": [
+    { "type": "camera", "name": "cam", "zoom": 240, "position": [190, 20], "positionZ": -240, "lookAt": [100, 75] },
+    { "type": "slot", "name": "tilted", "width": 60, "height": 40, "anchor": [30, 20], "position": [55, 50], "positionZ": -20, "rotationY": 45, "rotationX": 15, "threeD": true },
+    { "type": "precomp", "name": "deck", "refId": "d", "anchor": [40, 30], "position": [138, 98], "rotationY": -38, "rotationX": -20, "threeD": true, "clipWidth": 80, "clipHeight": 60 }
+  ],
+  "precomps": [{ "id": "d", "layers": [{ "type": "slot", "name": "deep", "width": 50, "height": 34, "anchor": [25, 17], "position": [40, 30], "rotation": 20 }] }]
+}

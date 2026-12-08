@@ -83,6 +83,8 @@ struct Pipelines {
     blit: HashMap<u8, wgpu::RenderPipeline>,
     image_bgl: wgpu::BindGroupLayout,
     image: wgpu::RenderPipeline,
+    warp_bgl: wgpu::BindGroupLayout,
+    warp: wgpu::RenderPipeline,
 }
 
 /// A draw reduced to what the GPU needs: triangles for the stencil, a bounding box, a rule and
@@ -380,6 +382,13 @@ impl Renderer {
                     self.flush(enc, target, &mut batch);
                     self.isolated(enc, target, iso, images);
                 }
+                Node::Plane(plane) => {
+                    self.flush(enc, target, &mut batch);
+                    let child = self.alloc(enc);
+                    self.draw_nodes(enc, child, &plane.body, images);
+                    self.warp(enc, target, child, plane);
+                    self.release(child);
+                }
                 Node::Slot(slot) => {
                     if slot.kind != SlotKind::Gpu || self.painter.is_none() {
                         continue; // the host's UI, or nothing to draw it with
@@ -658,6 +667,35 @@ impl Renderer {
         self.blit(enc, target, src, BlitKind::Replace, opacity, false, false, blend as u32, Some(&view));
     }
 
+    /// Draw the part of `src` a plane covers onto `target`, through its perspective matrix.
+    fn warp(&self, enc: &mut wgpu::CommandEncoder, target: usize, src: usize, plane: &Plane) {
+        let m = &plane.matrix;
+        let column = |i: usize| [m[i] as f32, m[3 + i] as f32, m[6 + i] as f32, 0.0];
+        let u: [[f32; 4]; 4] = [column(0), column(1), column(2), [self.size.0 as f32, self.size.1 as f32, plane.width as f32, plane.height as f32]];
+        let ubuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("warp"), contents: bytemuck::cast_slice(&u), usage: wgpu::BufferUsages::UNIFORM });
+        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.pipes.warp_bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: ubuf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.linear) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&self.layers[src].resolve_view) },
+            ],
+        });
+        let l = &self.layers[target];
+        let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("warp"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &l.msaa_view, depth_slice: None, resolve_target: Some(&l.resolve_view), ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(&self.pipes.warp);
+        pass.set_bind_group(0, &bg, &[]);
+        pass.draw(0..6, 0..1);
+    }
+
     // ─── Pictures ────────────────────────────────────────────────────────
 
     #[allow(clippy::too_many_arguments)]
@@ -843,6 +881,21 @@ impl Pipelines {
             cache: None,
         });
 
-        Pipelines { fill_bgl, stencil_nz, stencil_eo, cover_nz, cover_eo, direct, blit_bgl, blit, image_bgl, image }
+        let warpm = module("warp", include_str!("warp.wgsl"));
+        let warp_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("warp"), entries: &[uniform(0, false, 64), sampler(1), texture(2)] });
+        let warp_layout = layout(&warp_bgl);
+        let warp = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("warp"),
+            layout: Some(&warp_layout),
+            vertex: wgpu::VertexState { module: &warpm, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+            primitive: prim,
+            depth_stencil: None,
+            multisample,
+            fragment: Some(wgpu::FragmentState { module: &warpm, entry_point: Some("fs"), compilation_options: Default::default(), targets: &[Some(wgpu::ColorTargetState { format: FORMAT, blend: Some(premul_blend()), write_mask: wgpu::ColorWrites::ALL })] }),
+            multiview_mask: None,
+            cache: None,
+        });
+
+        Pipelines { fill_bgl, stencil_nz, stencil_eo, cover_nz, cover_eo, direct, blit_bgl, blit, image_bgl, image, warp_bgl, warp }
     }
 }

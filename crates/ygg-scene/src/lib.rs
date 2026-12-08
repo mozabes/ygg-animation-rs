@@ -14,9 +14,13 @@
 //!   composite the result once with `opacity` and `blend`.
 //! * [`Node::Slot`]: where a slot layer sits in the stack, for a host that puts its own content there.
 //!   The backends draw nothing for it unless a host does (ygg-wgpu's slot painter, for GPU slots).
+//! * [`Node::Plane`]: draw `body` flat, then warp it into place with a 3x3 perspective matrix (a tilted 3D
+//!   layer).
 
 mod affine;
+pub mod space;
 pub use affine::Affine;
+pub use space::{Camera, Mat3, Mat4};
 
 /// One cubic contour. `i[k]` / `o[k]` are the absolute in / out control points of vertex `k`
 /// (lottie-web's internal model); a closed contour joins the last vertex back to the first.
@@ -198,8 +202,16 @@ pub struct Slot {
     pub path: String,
     pub width: f64,
     pub height: f64,
-    /// Local space to device pixels.
-    pub transform: Affine,
+    /// Local space to device pixels of the finished picture, as a perspective matrix (affine unless the
+    /// layer is tilted in 3D).
+    pub matrix: Mat3,
+    /// Local space to the surface the slot is drawn on: the same as `matrix` unless it is inside a
+    /// [`Node::Plane`], which is warped into place afterwards.
+    pub target_matrix: Mat3,
+    /// Local space to the root composition's space (z toward the viewer).
+    pub model: Mat4,
+    /// The root camera, when it is looking at this layer.
+    pub camera: Option<Camera>,
     /// Within the enclosing nodes.
     pub opacity: f32,
 }
@@ -210,19 +222,28 @@ pub enum Node {
     Clip(Clip),
     Isolated(Isolated),
     Slot(Slot),
+    Plane(Plane),
+}
+
+/// `body`, drawn into the top left `width` x `height` pixels of a transparent surface the size of the picture,
+/// then placed by `matrix` (that surface's pixels to the target's).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Plane {
+    pub width: u32,
+    pub height: u32,
+    pub matrix: Mat3,
+    pub body: Vec<Node>,
 }
 
 impl Slot {
-    /// Layer space to clip space for a target of `width` x `height` pixels, as a column-major 4x4:
+    /// Layer space to clip space for a painter's target of `width` x `height` pixels, as a column-major 4x4:
     /// `matrix * vec4(x, y, 0, 1)`, so `(0, 0)` to `(self.width, self.height)` is the box.
     pub fn clip_matrix(&self, width: u32, height: u32) -> [f32; 16] {
-        let (m, w, h) = (&self.transform, width as f64, height as f64);
-        [
-            (2.0 * m.a / w) as f32, (-2.0 * m.b / h) as f32, 0.0, 0.0,
-            (2.0 * m.c / w) as f32, (-2.0 * m.d / h) as f32, 0.0, 0.0,
-            0.0, 0.0, 1.0, 0.0,
-            (2.0 * m.e / w - 1.0) as f32, (1.0 - 2.0 * m.f / h) as f32, 0.0, 1.0,
-        ]
+        let (m, w, h) = (&self.target_matrix, width as f64, height as f64);
+        // A column of the matrix (X, Y, W) in clip space.
+        let column = |i: usize| [(2.0 * m[i] / w - m[6 + i]) as f32, (m[6 + i] - 2.0 * m[3 + i] / h) as f32, 0.0, m[6 + i] as f32];
+        let (x, y, o) = (column(0), column(1), column(2));
+        [x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], 0.0, 0.0, 1.0, 0.0, o[0], o[1], o[2], o[3]]
     }
 }
 
@@ -235,6 +256,7 @@ impl Scene {
                     Node::Slot(s) => out.push(s),
                     Node::Clip(c) => go(&c.body, out),
                     Node::Isolated(i) => go(&i.body, out),
+                    Node::Plane(p) => go(&p.body, out),
                     Node::Draw(_) => {}
                 }
             }
@@ -262,6 +284,7 @@ impl Scene {
                 .map(|n| match n {
                     Node::Draw(_) | Node::Slot(_) => 1,
                     Node::Clip(c) => 1 + go(&c.body),
+                    Node::Plane(p) => 1 + go(&p.body),
                     Node::Isolated(i) => 1 + go(&i.body) + i.matte.as_ref().map_or(0, |m| go(&m.source)),
                 })
                 .sum()

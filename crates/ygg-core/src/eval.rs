@@ -4,11 +4,13 @@
 
 use crate::geometry::*;
 use crate::properties::*;
-use std::cell::RefCell;
+use crate::space::*;
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use ygg_format::*;
 use ygg_scene as sc;
+use ygg_scene::space::{affine_of, from_affine, magnification, mul3, mul4, project_rect, Camera, Mat3, Mat4, IDENTITY3};
 use ygg_scene::{Affine, Contour, Node, Paint, Scene};
 
 const DEG: f64 = std::f64::consts::PI / 180.0;
@@ -34,14 +36,32 @@ impl<'a> Frame<'a> {
 
 /// Evaluate `frame` of the animation into a scene.
 pub fn evaluate(f: &Frame<'_>, frame: f64) -> Scene {
-    let ev = Eval { anim: f.anim };
+    let ev = Eval { anim: f.anim, width: f.width, height: f.height };
     let mut nodes = Vec::new();
-    ev.render_comp(&mut nodes, f.base, f.anim.layers.as_deref().unwrap_or(&[]), frame, 1.0, String::new());
+    let root = Inside { base: f.base, size: (f.anim.width as f64, f.anim.height as f64), path: String::new(), to_picture: IDENTITY3, outer: None, camera: None };
+    ev.render_comp(&mut nodes, root, f.anim.layers.as_deref().unwrap_or(&[]), frame, 1.0);
     Scene { width: f.width, height: f.height, nodes }
 }
 
 struct Eval<'a> {
     anim: &'a AnimationT,
+    /// The picture's size, which is also every surface's.
+    width: u32,
+    height: u32,
+}
+
+/// What a composition is drawn into.
+struct Inside {
+    base: Affine,
+    /// The composition's own size, which its camera is centred on.
+    size: (f64, f64),
+    /// The precomp layers it is inside, as the start of a slot's path ("left/").
+    path: String,
+    /// The surface `base` leads to, to the finished picture.
+    to_picture: Mat3,
+    /// The precomp layers it is inside, as one model matrix. `None` for the root.
+    outer: Option<Mat4>,
+    camera: Option<Camera>,
 }
 
 // ─── Transforms ──────────────────────────────────────────────────────────
@@ -78,20 +98,126 @@ struct Comp<'a> {
     base: Affine,
     frame: f64,
     worlds: RefCell<HashMap<*const LayerT, Affine>>,
-    /// The precomp layers this composition is inside, as the start of a slot's path ("left/").
-    path: String,
+    inside: Inside,
+    models: RefCell<HashMap<*const LayerT, Mat4>>,
+    camera: OnceCell<Camera>,
+    /// While a tilted layer is drawn flat: that flat surface to the finished picture.
+    flat: Cell<Option<Mat3>>,
+}
+
+/// The turn "auto orient" adds along the motion path.
+fn orient_angle(layer: &LayerT, frame: f64) -> f64 {
+    match layer.transform.as_deref() {
+        Some(t) if layer.auto_orient && !t.split_position => motion_angle(&t.position, frame).unwrap_or(0.0),
+        _ => 0.0,
+    }
 }
 
 fn layer_local(layer: &LayerT, frame: f64) -> Affine {
-    let mut extra = 0.0;
-    if layer.auto_orient {
-        if let Some(t) = layer.transform.as_deref() {
-            if !t.split_position {
-                extra = motion_angle(&t.position, frame).unwrap_or(0.0);
-            }
+    transform_matrix(layer.transform.as_deref(), frame, orient_angle(layer, frame))
+}
+
+// ─── Depth ───────────────────────────────────────────────────────────────
+
+fn parent_of<'a>(comp: &Comp<'a>, layer: &LayerT) -> Option<&'a LayerT> {
+    if layer.parent_index < 0 {
+        return None;
+    }
+    comp.by_index.get(&layer.parent_index).copied().filter(|p| !std::ptr::eq(*p, layer))
+}
+
+/// Layer space to composition space in three dimensions, including the parent chain.
+fn model_of(comp: &Comp<'_>, layer: &LayerT, depth: u32) -> Mat4 {
+    if let Some(m) = comp.models.borrow().get(&(layer as *const _)) {
+        return *m;
+    }
+    let own = local_matrix(layer.transform.as_deref(), comp.frame, orient_angle(layer, comp.frame));
+    let model = match parent_of(comp, layer) {
+        Some(p) if depth < 64 => mul4(&model_of(comp, p, depth + 1), &own),
+        _ => own,
+    };
+    comp.models.borrow_mut().insert(layer as *const _, model);
+    model
+}
+
+fn showing(layer: &LayerT, frame: f64) -> bool {
+    !layer.hidden && frame >= layer.in_point as f64 && frame < layer.out_point as f64
+}
+
+/// The first camera layer that is showing, else the default view.
+fn comp_camera(comp: &Comp<'_>) -> Camera {
+    *comp.camera.get_or_init(|| {
+        let (width, height) = comp.inside.size;
+        let found = comp.layers.iter().find(|l| matches!(l.content, LayerContentT::CameraLayer(_)) && showing(l, comp.frame));
+        let Some(layer) = found else { return default_camera(width, height) };
+        let LayerContentT::CameraLayer(camera) = &layer.content else { return default_camera(width, height) };
+        let mut parents = Vec::new();
+        let mut next = parent_of(comp, layer);
+        while let Some(p) = next.filter(|_| parents.len() < 64) {
+            parents.push(p.transform.as_deref());
+            next = parent_of(comp, p);
+        }
+        camera_at(camera, layer.transform.as_deref(), &parents, comp.frame, width, height)
+    })
+}
+
+/// Layers that neither paint nor stand between 3D layers.
+fn ignored_by_depth(l: &LayerT) -> bool {
+    l.hidden || l.is_matte_source || matches!(l.content, LayerContentT::NullLayer(_) | LayerContentT::CameraLayer(_))
+}
+
+/// The order the layers paint in: bottom of the list first, except that a run of neighbouring 3D layers
+/// paints farthest first (ties keep list order).
+fn paint_order<'a>(comp: &Comp<'a>) -> Vec<&'a LayerT> {
+    fn flush<'a>(run: &mut Vec<(f64, &'a LayerT)>, out: &mut Vec<&'a LayerT>) {
+        run.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out.extend(run.drain(..).map(|(_, l)| l));
+    }
+    let (mut out, mut run) = (Vec::new(), Vec::new());
+    for layer in comp.layers.iter().rev() {
+        if ignored_by_depth(layer) {
+            continue;
+        }
+        if layer.three_d {
+            run.push((depth_of(&comp_camera(comp), &model_of(comp, layer, 0), anchor_of(layer.transform.as_deref(), comp.frame)), layer));
+        } else {
+            flush(&mut run, &mut out);
+            out.push(layer);
         }
     }
-    transform_matrix(layer.transform.as_deref(), frame, extra)
+    flush(&mut run, &mut out);
+    out
+}
+
+/// A 3D layer's space to the surface `comp` is drawn on.
+fn plane_of(comp: &Comp<'_>, layer: &LayerT) -> Mat3 {
+    plane_matrix(&comp.inside.base, &comp_camera(comp), &model_of(comp, layer, 0))
+}
+
+/// How far from a layer's origin its content might sit.
+fn reach_of(comp: &Comp<'_>) -> f64 {
+    4.0 * comp.inside.size.0.max(comp.inside.size.1)
+}
+
+/// Where a layer is: on this surface, on the finished picture, and in the root composition's space.
+fn placement(comp: &Comp<'_>, layer: &LayerT) -> (Mat3, Mat3, Mat4, Option<Camera>) {
+    let on_surface = if layer.three_d { plane_of(comp, layer) } else { from_affine(&layer_world(comp, layer, 0)) };
+    let to_picture = comp.flat.get().unwrap_or(comp.inside.to_picture);
+    let own = if layer.three_d {
+        model_of(comp, layer, 0)
+    } else {
+        from_2d(&comp.inside.base.invert().map_or(Affine::IDENTITY, |u| u.mul(&layer_world(comp, layer, 0))))
+    };
+    let (model, camera) = match &comp.inside.outer {
+        // What is inside a precomp lies on its plane.
+        Some(outer) => {
+            let mut flat = own;
+            flat[8..12].copy_from_slice(&[0.0, 0.0, 1.0, 0.0]);
+            (mul4(outer, &flat), comp.inside.camera)
+        }
+        None => (own, layer.three_d.then(|| comp_camera(comp))),
+    };
+    (on_surface, mul3(&to_picture, &on_surface), model, camera)
 }
 
 fn layer_world(comp: &Comp<'_>, layer: &LayerT, depth: u32) -> Affine {
@@ -150,9 +276,19 @@ fn shapes_of(layer: &LayerT) -> &[ShapeT] {
 }
 
 impl<'a> Eval<'a> {
-    fn render_comp(&self, out: &mut Vec<Node>, base: Affine, layers: &'a [LayerT], frame: f64, alpha: f64, path: String) {
-        let comp = Comp { layers, by_index: layers.iter().map(|l| (l.index, l)).collect(), base, frame, worlds: RefCell::new(HashMap::new()), path };
-        for layer in layers.iter().rev() {
+    fn render_comp(&self, out: &mut Vec<Node>, inside: Inside, layers: &'a [LayerT], frame: f64, alpha: f64) {
+        let comp = Comp {
+            layers,
+            by_index: layers.iter().map(|l| (l.index, l)).collect(),
+            base: inside.base,
+            frame,
+            worlds: RefCell::new(HashMap::new()),
+            inside,
+            models: RefCell::new(HashMap::new()),
+            camera: OnceCell::new(),
+            flat: Cell::new(None),
+        };
+        for layer in paint_order(&comp) {
             self.render_layer(out, &comp, layer, alpha, false);
         }
     }
@@ -168,7 +304,7 @@ impl<'a> Eval<'a> {
         if layer.is_matte_source && !forced {
             return;
         }
-        if matches!(layer.content, LayerContentT::NullLayer(_)) {
+        if matches!(layer.content, LayerContentT::NullLayer(_) | LayerContentT::CameraLayer(_)) {
             return;
         }
         if let LayerContentT::SlotLayer(slot) = &layer.content {
@@ -176,14 +312,18 @@ impl<'a> Eval<'a> {
             // A matte source is never shown, so neither is a slot reached through one.
             if !forced && opacity > 0.0 {
                 let name = slot_key(layer).to_string();
+                let (target_matrix, matrix, model, camera) = placement(comp, layer);
                 out.push(Node::Slot(sc::Slot {
                     kind: if slot.kind == SlotKind::Gpu { sc::SlotKind::Gpu } else { sc::SlotKind::Element },
                     time: frame / self.anim.frame_rate as f64,
-                    path: format!("{}{name}", comp.path),
+                    path: format!("{}{name}", comp.inside.path),
                     name,
                     width: slot.width as f64,
                     height: slot.height as f64,
-                    transform: layer_world(comp, layer, 0),
+                    matrix,
+                    target_matrix,
+                    model,
+                    camera,
                     opacity: opacity as f32,
                 }));
             }
@@ -193,11 +333,19 @@ impl<'a> Eval<'a> {
         if matches!(layer.content, LayerContentT::TextLayer(_)) {
             return;
         }
-        let world = layer_world(comp, layer, 0);
         let opacity = alpha * opacity_of(layer.transform.as_deref(), frame);
         if opacity <= 0.0 {
             return;
         }
+        let world = if layer.three_d {
+            let plane = plane_of(comp, layer);
+            match affine_of(&plane, reach_of(comp)) {
+                Some(world) => world,
+                None => return self.render_plane(out, comp, layer, &plane, opacity.min(1.0)),
+            }
+        } else {
+            layer_world(comp, layer, 0)
+        };
         let masks = drawn_masks(layer);
         let has_masks = !masks.is_empty();
         let has_matte = layer.matte_type != MatteType::None;
@@ -228,6 +376,87 @@ impl<'a> Eval<'a> {
         let scene_masks = masks.iter().map(|m| scene_mask(m, world, frame)).collect();
         let matte = if has_matte { Some(self.scene_matte(comp, layer)) } else { None };
         out.push(Node::Isolated(sc::Isolated { opacity: opacity as f32, blend: op, body, masks: scene_masks, matte }));
+    }
+
+    /// A tilted 3D layer: drawn flat with its masks, warped into place, then matted and composited.
+    fn render_plane(&self, out: &mut Vec<Node>, comp: &Comp<'a>, layer: &'a LayerT, h: &Mat3, opacity: f64) {
+        let frame = comp.frame;
+        let shapes = if is_shape_layer(layer) { Some(build_shapes(shapes_of(layer), frame)) } else { None };
+        let Some([x, y, w, hgt]) = self.local_bounds(comp, layer, shapes.as_ref()) else { return };
+        if project_rect(h, x, y, w, hgt).is_empty() {
+            return;
+        }
+        // Sharp where the warp enlarges it most, within a surface's size.
+        let scale = magnification(h, x, y, w, hgt).clamp(1.0 / 16.0, 8.0).min(self.width as f64 / w).min(self.height as f64 / hgt);
+        let flat = Affine::IDENTITY.scale(scale, scale).translate(-x, -y);
+        let matrix = mul3(h, &[1.0 / scale, 0.0, x, 0.0, 1.0 / scale, y, 0.0, 0.0, 1.0]);
+        comp.flat.set(Some(mul3(&comp.inside.to_picture, &matrix)));
+        let mut body = Vec::new();
+        self.draw_content(&mut body, comp, layer, flat, 1.0, sc::Blend::Normal, shapes.as_ref());
+        comp.flat.set(None);
+        let masks = drawn_masks(layer);
+        if !masks.is_empty() {
+            let masks = masks.iter().map(|m| scene_mask(m, flat, frame)).collect();
+            body = vec![Node::Isolated(sc::Isolated { opacity: 1.0, blend: sc::Blend::Normal, body, masks, matte: None })];
+        }
+        let size = |v: f64, most: u32| ((v * scale).ceil() as u32).clamp(1, most);
+        let plane = Node::Plane(sc::Plane { width: size(w, self.width), height: size(hgt, self.height), matrix, body });
+        let blend = blend_of(layer.blend_mode);
+        let matte = (layer.matte_type != MatteType::None).then(|| self.scene_matte(comp, layer));
+        if opacity >= 1.0 && blend == sc::Blend::Normal && matte.is_none() {
+            out.push(plane);
+        } else {
+            out.push(Node::Isolated(sc::Isolated { opacity: opacity as f32, blend, body: vec![plane], masks: Vec::new(), matte }));
+        }
+    }
+
+    /// The size of the composition inside a precomp layer.
+    fn comp_size(&self, pl: &PrecompLayerT) -> (f64, f64) {
+        let or = |v: f32, whole: f32| if v > 0.0 { v as f64 } else { whole as f64 };
+        (or(pl.clip_width, self.anim.width), or(pl.clip_height, self.anim.height))
+    }
+
+    /// Where a layer's content is in its own space, `[x, y, width, height]`.
+    fn local_bounds(&self, comp: &Comp<'a>, layer: &LayerT, shapes: Option<&ShapeState>) -> Option<[f64; 4]> {
+        let frame = comp.frame;
+        let mut e = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        let mut add = |m: &Affine, p: [f64; 2], pad: f64| {
+            let [x, y] = m.apply(p[0], p[1]);
+            e = [e[0].min(x - pad), e[1].min(y - pad), e[2].max(x + pad), e[3].max(y + pad)];
+        };
+        let (w, h) = match &layer.content {
+            LayerContentT::SolidLayer(s) => (s.width as f64, s.height as f64),
+            LayerContentT::ImageLayer(il) => {
+                let asset = self.anim.images.as_deref().and_then(|v| usize::try_from(il.image).ok().and_then(|i| v.get(i)))?;
+                (asset.width as f64, asset.height as f64)
+            }
+            LayerContentT::PrecompLayer(pl) => self.comp_size(pl),
+            _ => (0.0, 0.0),
+        };
+        if w > 0.0 && h > 0.0 {
+            add(&Affine::IDENTITY, [0.0, 0.0], 0.0);
+            add(&Affine::IDENTITY, [w, h], 0.0);
+        }
+        for style in shapes.iter().flat_map(|s| &s.styles) {
+            let pad = match &style.shape.item {
+                ShapeItemT::StrokeShape(s) => stroke_reach(resolve_scalar(&s.width, frame, 1.0), s.line_join, s.miter_limit),
+                ShapeItemT::GradientStrokeShape(s) => stroke_reach(resolve_scalar(&s.width, frame, 1.0), s.line_join, s.miter_limit),
+                _ => Some(0.0),
+            };
+            let Some(pad) = pad else { continue };
+            for element in &style.elements {
+                let element = element.borrow();
+                let m = &element.matrix;
+                let pad = pad * m.a.hypot(m.b).max(m.c.hypot(m.d));
+                for c in &element.paths {
+                    for p in c.v.iter().chain(&c.i).chain(&c.o) {
+                        add(m, *p, pad);
+                    }
+                }
+            }
+        }
+        // One unit of room for anti-aliasing.
+        (e[2] > e[0] && e[3] > e[1]).then(|| [e[0] - 1.0, e[1] - 1.0, e[2] - e[0] + 2.0, e[3] - e[1] + 2.0])
     }
 
     fn scene_matte(&self, comp: &Comp<'a>, layer: &'a LayerT) -> sc::Matte {
@@ -289,19 +518,31 @@ impl<'a> Eval<'a> {
                 };
                 let layers = pc.layers.as_deref().unwrap_or(&[]);
                 let key = slot_key(layer);
-                let path = if key.is_empty() { format!("{}#{}/", comp.path, layer.index) } else { format!("{}{key}/", comp.path) };
+                let path = if key.is_empty() { format!("{}#{}/", comp.inside.path, layer.index) } else { format!("{}{key}/", comp.inside.path) };
+                let (_, _, model, camera) = placement(comp, layer);
+                let inside = Inside { base: world, size: self.comp_size(pl), path, to_picture: comp.flat.get().unwrap_or(comp.inside.to_picture), outer: Some(model), camera };
                 // The precomp's own blend mode never reaches its layers: each sets its own, as in render.ts.
                 if pl.clip_width > 0.0 && pl.clip_height > 0.0 {
                     let mut body = Vec::new();
-                    self.render_comp(&mut body, world, layers, inner, alpha, path);
+                    self.render_comp(&mut body, inside, layers, inner, alpha);
                     out.push(Node::Clip(sc::Clip { transform: world, contours: vec![rect_path(pl.clip_width as f64 / 2.0, pl.clip_height as f64 / 2.0, pl.clip_width as f64, pl.clip_height as f64, 0.0, 2)], body }));
                 } else {
-                    self.render_comp(out, world, layers, inner, alpha, path);
+                    self.render_comp(out, inside, layers, inner, alpha);
                 }
             }
             _ => {}
         }
     }
+}
+
+/// How far a stroke reaches past its path; `None` when it is not drawn.
+fn stroke_reach(width: f64, join: LineJoin, miter_limit: f32) -> Option<f64> {
+    if width <= 0.0 {
+        return None;
+    }
+    let miter = if miter_limit > 0.0 { miter_limit as f64 } else { 10.0 };
+    let reach = if join == LineJoin::Miter { miter.max(1.4143) } else { 1.4143 };
+    Some(width / 2.0 * reach)
 }
 
 fn js_round_u8(v: f32) -> u8 {

@@ -66,7 +66,14 @@ if (mode === 'golden') {
   let total = 0;
   for (const name of names) {
     const results = await page.evaluate(async (name) => {
-      const { canvas, player } = await window.load(`/samples/${name}.yggab`);
+      let loaded;
+      try {
+        loaded = await window.load(`/samples/${name}.yggab`);
+      } catch (e) {
+        if (String(e).includes('NeedsFeature')) return null; // as the native tests skip them
+        throw e;
+      }
+      const { canvas, player } = loaded;
       const { width: w, height: h } = canvas;
       const out = [];
       const pixels = (source) => {
@@ -91,7 +98,7 @@ if (mode === 'golden') {
       player.free();
       return out;
     }, name);
-    results.forEach((bad, k) => {
+    results?.forEach((bad, k) => {
       total++;
       if (bad <= 0.3) ok++;
       else console.log(`FAIL ${name}-${k}: ${bad.toFixed(3)}%`);

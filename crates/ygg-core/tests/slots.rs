@@ -2,6 +2,7 @@
 //! `slots.yggab` is built from `slots.ygga` with ygg-animation's `ygga`.
 use ygg_core::{evaluate, Frame};
 use ygg_scene::Affine;
+use ygg_scene::space;
 
 #[test]
 fn slots_in_precomps_are_placed_in_stack_order() {
@@ -12,6 +13,6 @@ fn slots_in_precomps_are_placed_in_stack_order() {
     let left = slots[1];
     assert_eq!((left.name.as_str(), left.width, left.height), ("card", 40.0, 30.0));
     // Composition (15, 20), shown twice as large.
-    assert_eq!(format!("{:?}", left.transform), format!("{:?}", Affine::IDENTITY.scale(2.0, 2.0).translate(15.0, 20.0)));
+    assert_eq!(format!("{:?}", left.matrix), format!("{:?}", space::from_affine(&Affine::IDENTITY.scale(2.0, 2.0).translate(15.0, 20.0))));
     assert!((left.opacity - 0.8).abs() < 1e-6);
 }

@@ -215,6 +215,62 @@ fn draw_nodes(target: &mut sk::Pixmap, nodes: &[Node], images: &Images, clip: Op
             }
             Node::Isolated(iso) => draw_isolated(target, iso, images, clip),
             Node::Slot(_) => {} // the host's to fill
+            Node::Plane(p) => draw_plane(target, p, images, clip),
+        }
+    }
+}
+
+/// The body drawn flat, then warped: each target pixel averages four bilinear samples of the flat picture.
+fn draw_plane(target: &mut sk::Pixmap, plane: &Plane, images: &Images, clip: Option<&sk::Mask>) {
+    let mut flat = sk::Pixmap::new(target.width(), target.height()).expect("pixmap size");
+    draw_nodes(&mut flat, &plane.body, images, None);
+    let (w, h) = (plane.width.min(flat.width()) as f64, plane.height.min(flat.height()) as f64);
+    let corners = space::project_rect(&plane.matrix, 0.0, 0.0, w, h);
+    let Some(back) = space::invert3(&plane.matrix) else { return };
+    if corners.is_empty() {
+        return;
+    }
+    let (tw, th, fw) = (target.width() as usize, target.height() as usize, flat.width() as usize);
+    let edge = |axis: usize, most: usize, f: fn(f64, f64) -> f64, start: f64| corners.iter().map(|c| c[axis]).fold(start, f).clamp(0.0, most as f64);
+    let (x0, y0) = (edge(0, tw, f64::min, f64::INFINITY).floor() as usize, edge(1, th, f64::min, f64::INFINITY).floor() as usize);
+    let (x1, y1) = (edge(0, tw, f64::max, f64::NEG_INFINITY).ceil() as usize, edge(1, th, f64::max, f64::NEG_INFINITY).ceil() as usize);
+    let src = flat.data();
+    let texel = |x: i64, y: i64, c: usize| -> f64 {
+        if x < 0 || y < 0 || x >= w as i64 || y >= h as i64 { 0.0 } else { src[(y as usize * fw + x as usize) * 4 + c] as f64 }
+    };
+    let dst = target.data_mut();
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let cover = clip.map_or(1.0, |m| m.data()[y * tw + x] as f64 / 255.0);
+            if cover == 0.0 {
+                continue;
+            }
+            let mut sum = [0.0f64; 4];
+            for [ox, oy] in [[0.125, 0.375], [0.625, 0.125], [0.375, 0.875], [0.875, 0.625]] {
+                let (px, py) = (x as f64 + ox, y as f64 + oy);
+                let q = [back[0] * px + back[1] * py + back[2], back[3] * px + back[4] * py + back[5], back[6] * px + back[7] * py + back[8]];
+                // Behind the viewer.
+                if q[2] <= 0.0 {
+                    continue;
+                }
+                let (u, v) = (q[0] / q[2] - 0.5, q[1] / q[2] - 0.5);
+                if u < -1.0 || v < -1.0 || u > w || v > h {
+                    continue;
+                }
+                let (iu, iv) = (u.floor() as i64, v.floor() as i64);
+                let (fu, fv) = (u - u.floor(), v - v.floor());
+                for (c, total) in sum.iter_mut().enumerate() {
+                    let top = texel(iu, iv, c) * (1.0 - fu) + texel(iu + 1, iv, c) * fu;
+                    let bottom = texel(iu, iv + 1, c) * (1.0 - fu) + texel(iu + 1, iv + 1, c) * fu;
+                    *total += top * (1.0 - fv) + bottom * fv;
+                }
+            }
+            let source = sum.map(|v| v * 0.25 * cover);
+            let at = (y * tw + x) * 4;
+            let keep = 1.0 - source[3] / 255.0;
+            for c in 0..4 {
+                dst[at + c] = (source[c] + dst[at + c] as f64 * keep).round().min(255.0) as u8;
+            }
         }
     }
 }

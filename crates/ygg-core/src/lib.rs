@@ -10,5 +10,6 @@
 pub mod eval;
 pub mod geometry;
 pub mod properties;
+pub mod space;
 
 pub use eval::{evaluate, Frame};

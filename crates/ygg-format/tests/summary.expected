@@ -11,6 +11,7 @@ color-animation.yggab layers=1 precomps=0 images=0 shapes=3 paths=0 verts=0 vsum
 complex-paths.yggab layers=1 precomps=0 images=0 shapes=4 paths=3 verts=54 vsum=970
 dalek.yggab layers=49 precomps=1 images=0 shapes=96 paths=55 verts=1890 vsum=24011.953
 easing-curves.yggab layers=4 precomps=0 images=0 shapes=12 paths=0 verts=0 vsum=0
+f-3d.yggab layers=10 precomps=1 images=0 shapes=23 paths=1 verts=18 vsum=250
 f-axis-easing.yggab layers=1 precomps=0 images=0 shapes=3 paths=0 verts=0 vsum=0
 f-box-text.yggab layers=3 precomps=0 images=0 shapes=0 paths=0 verts=0 vsum=0
 f-dashes.yggab layers=2 precomps=0 images=0 shapes=6 paths=0 verts=0 vsum=0

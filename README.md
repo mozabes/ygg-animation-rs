@@ -63,9 +63,11 @@ Said plainly, so nobody finds it by surprise:
 - **Text layers draw nothing.** Layout and animators are not ported.
 - **No live expressions.** Bake the file first (`npx ygga --bake file.json` in ygg-animation); a property
   with an expression is evaluated from its keyframes only.
-- **Mask feather, layer effects, merge paths, pucker & bloat, zig zag, offset path, twist and 3D** are not
+- **Mask feather, layer effects, merge paths, pucker & bloat, zig zag, offset path and twist** are not
   drawn. The TS player does not draw them either: its converter drops them and reports them, so a `.yggab`
   never contains them (see ygg-animation's `docs/spec-rendering.md`).
+- **3D: a tilted layer is drawn flat on a surface the size of the picture**, so one much larger than the
+  picture is softer than in the TS player.
 - **GPU: negative mask expansion** (shrinking a mask) is ignored; growing works. The CPU backend does both.
 - **GPU: gradient ramps** are 8-bit with 2048 rows per frame; past that the last stop stands in.
 - **GPU: a clip draws its body on its own layer**, so a blend mode set *inside* a clip blends against
@@ -129,11 +131,14 @@ await player.finished();                                // resolves when the GPU
 player.free();
 ```
 
-**Slot layers** (places for the host's own content) play with the slots empty. `Scene::slots` lists each one's path, size, transform and opacity, and its `Node::Slot` marks where it sits in the stack. In `ygg-wgpu`, `set_slot_painter` lets a host draw GPU slots, composited in place; element slots stay empty, and the CPU backend and browser build draw neither.
+**3D layers and cameras** are drawn, as the TS player draws them: a tilted layer is a `Node::Plane`, warped into
+place by either backend.
+
+**Slot layers** (places for the host's own content) play with the slots empty. `Scene::slots` lists each one's path, size, opacity, perspective matrix, model matrix and camera, and its `Node::Slot` marks where it sits in the stack. In `ygg-wgpu`, `set_slot_painter` lets a host draw GPU slots, composited in place; element slots stay empty, and the CPU backend and browser build draw neither.
 
 **Limits.** WebGPU only, with no fallback: where `navigator.gpu` is missing, use the TypeScript player. Same gaps as the native runtime (no text layers, no live expressions). Only tried in Chromium 158 on Linux with an AMD GPU; Safari, Firefox and mobile are untested. On Linux, Chromium may need `--enable-unsafe-webgpu --enable-features=Vulkan`.
 
-**Check it** with `node scripts/web-check.mjs golden` (headless Chromium: 95 of 99 golden frames, the same four as native) or `node scripts/web-check.mjs bench <dir>`.
+**Check it** with `node scripts/web-check.mjs golden` (headless Chromium: 101 of 105 golden frames, the same four as native) or `node scripts/web-check.mjs bench <dir>`.
 
 ## Speed
 

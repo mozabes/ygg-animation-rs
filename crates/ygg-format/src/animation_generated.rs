@@ -1580,15 +1580,16 @@ impl ::flatbuffers::SimpleToVerifyInSlice for ExpressionLanguage {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_FEATURE: u8 = 1;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_FEATURE: u8 = 5;
+pub const ENUM_MAX_FEATURE: u8 = 6;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_FEATURE: [Feature; 5] = [
+pub const ENUM_VALUES_FEATURE: [Feature; 6] = [
   Feature::Expressions,
   Feature::Text,
   Feature::Effects,
   Feature::Shaping,
   Feature::Slots,
+  Feature::ThreeD,
 ];
 
 /// Something a file needs that a reader may not have. A reader that lacks a feature the file lists must
@@ -1605,15 +1606,18 @@ impl Feature {
   pub const Shaping: Self = Self(4);
   /// Slot layers.
   pub const Slots: Self = Self(5);
+  /// 3D layers and camera layers.
+  pub const ThreeD: Self = Self(6);
 
   pub const ENUM_MIN: u8 = 1;
-  pub const ENUM_MAX: u8 = 5;
+  pub const ENUM_MAX: u8 = 6;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::Expressions,
     Self::Text,
     Self::Effects,
     Self::Shaping,
     Self::Slots,
+    Self::ThreeD,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -1623,6 +1627,7 @@ impl Feature {
       Self::Effects => Some("Effects"),
       Self::Shaping => Some("Shaping"),
       Self::Slots => Some("Slots"),
+      Self::ThreeD => Some("ThreeD"),
       _ => None,
     }
   }
@@ -3288,10 +3293,10 @@ impl ::flatbuffers::SimpleToVerifyInSlice for SlotKind {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_LAYER_CONTENT: u8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_LAYER_CONTENT: u8 = 7;
+pub const ENUM_MAX_LAYER_CONTENT: u8 = 8;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_LAYER_CONTENT: [LayerContent; 8] = [
+pub const ENUM_VALUES_LAYER_CONTENT: [LayerContent; 9] = [
   LayerContent::NONE,
   LayerContent::ShapeLayer,
   LayerContent::SolidLayer,
@@ -3300,6 +3305,7 @@ pub const ENUM_VALUES_LAYER_CONTENT: [LayerContent; 8] = [
   LayerContent::TextLayer,
   LayerContent::NullLayer,
   LayerContent::SlotLayer,
+  LayerContent::CameraLayer,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -3315,9 +3321,10 @@ impl LayerContent {
   pub const TextLayer: Self = Self(5);
   pub const NullLayer: Self = Self(6);
   pub const SlotLayer: Self = Self(7);
+  pub const CameraLayer: Self = Self(8);
 
   pub const ENUM_MIN: u8 = 0;
-  pub const ENUM_MAX: u8 = 7;
+  pub const ENUM_MAX: u8 = 8;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::NONE,
     Self::ShapeLayer,
@@ -3327,6 +3334,7 @@ impl LayerContent {
     Self::TextLayer,
     Self::NullLayer,
     Self::SlotLayer,
+    Self::CameraLayer,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -3339,6 +3347,7 @@ impl LayerContent {
       Self::TextLayer => Some("TextLayer"),
       Self::NullLayer => Some("NullLayer"),
       Self::SlotLayer => Some("SlotLayer"),
+      Self::CameraLayer => Some("CameraLayer"),
       _ => None,
     }
   }
@@ -3407,6 +3416,7 @@ pub enum LayerContentT {
   TextLayer(alloc::boxed::Box<TextLayerT>),
   NullLayer(alloc::boxed::Box<NullLayerT>),
   SlotLayer(alloc::boxed::Box<SlotLayerT>),
+  CameraLayer(alloc::boxed::Box<CameraLayerT>),
 }
 impl Default for LayerContentT {
   fn default() -> Self {
@@ -3424,6 +3434,7 @@ impl LayerContentT {
       Self::TextLayer(_) => LayerContent::TextLayer,
       Self::NullLayer(_) => LayerContent::NullLayer,
       Self::SlotLayer(_) => LayerContent::SlotLayer,
+      Self::CameraLayer(_) => LayerContent::CameraLayer,
     }
   }
   pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(&self, fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>) -> Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>> {
@@ -3436,6 +3447,7 @@ impl LayerContentT {
       Self::TextLayer(v) => Some(v.pack(fbb).as_union_value()),
       Self::NullLayer(v) => Some(v.pack(fbb).as_union_value()),
       Self::SlotLayer(v) => Some(v.pack(fbb).as_union_value()),
+      Self::CameraLayer(v) => Some(v.pack(fbb).as_union_value()),
     }
   }
   /// If the union variant matches, return the owned ShapeLayerT, setting the union to NONE.
@@ -3584,6 +3596,27 @@ impl LayerContentT {
   /// If the union variant matches, return a mutable reference to the SlotLayerT.
   pub fn as_slot_layer_mut(&mut self) -> Option<&mut SlotLayerT> {
     if let Self::SlotLayer(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned CameraLayerT, setting the union to NONE.
+  pub fn take_camera_layer(&mut self) -> Option<alloc::boxed::Box<CameraLayerT>> {
+    if let Self::CameraLayer(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::CameraLayer(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the CameraLayerT.
+  pub fn as_camera_layer(&self) -> Option<&CameraLayerT> {
+    if let Self::CameraLayer(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the CameraLayerT.
+  pub fn as_camera_layer_mut(&mut self) -> Option<&mut CameraLayerT> {
+    if let Self::CameraLayer(v) = self { Some(v.as_mut()) } else { None }
   }
 }
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
@@ -7217,6 +7250,22 @@ impl<'a> Transform<'a> {
   pub const VT_POSITION_X: ::flatbuffers::VOffsetT = 36;
   pub const VT_POSITION_Y_TYPE: ::flatbuffers::VOffsetT = 38;
   pub const VT_POSITION_Y: ::flatbuffers::VOffsetT = 40;
+  pub const VT_POSITION_Z_TYPE: ::flatbuffers::VOffsetT = 42;
+  pub const VT_POSITION_Z: ::flatbuffers::VOffsetT = 44;
+  pub const VT_ANCHOR_Z_TYPE: ::flatbuffers::VOffsetT = 46;
+  pub const VT_ANCHOR_Z: ::flatbuffers::VOffsetT = 48;
+  pub const VT_SCALE_Z_TYPE: ::flatbuffers::VOffsetT = 50;
+  pub const VT_SCALE_Z: ::flatbuffers::VOffsetT = 52;
+  pub const VT_ROTATION_X_TYPE: ::flatbuffers::VOffsetT = 54;
+  pub const VT_ROTATION_X: ::flatbuffers::VOffsetT = 56;
+  pub const VT_ROTATION_Y_TYPE: ::flatbuffers::VOffsetT = 58;
+  pub const VT_ROTATION_Y: ::flatbuffers::VOffsetT = 60;
+  pub const VT_ORIENTATION_X_TYPE: ::flatbuffers::VOffsetT = 62;
+  pub const VT_ORIENTATION_X: ::flatbuffers::VOffsetT = 64;
+  pub const VT_ORIENTATION_Y_TYPE: ::flatbuffers::VOffsetT = 66;
+  pub const VT_ORIENTATION_Y: ::flatbuffers::VOffsetT = 68;
+  pub const VT_ORIENTATION_Z_TYPE: ::flatbuffers::VOffsetT = 70;
+  pub const VT_ORIENTATION_Z: ::flatbuffers::VOffsetT = 72;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -7228,6 +7277,14 @@ impl<'a> Transform<'a> {
     args: &'args TransformArgs
   ) -> ::flatbuffers::WIPOffset<Transform<'bldr>> {
     let mut builder = TransformBuilder::new(_fbb);
+    if let Some(x) = args.orientation_z { builder.add_orientation_z(x); }
+    if let Some(x) = args.orientation_y { builder.add_orientation_y(x); }
+    if let Some(x) = args.orientation_x { builder.add_orientation_x(x); }
+    if let Some(x) = args.rotation_y { builder.add_rotation_y(x); }
+    if let Some(x) = args.rotation_x { builder.add_rotation_x(x); }
+    if let Some(x) = args.scale_z { builder.add_scale_z(x); }
+    if let Some(x) = args.anchor_z { builder.add_anchor_z(x); }
+    if let Some(x) = args.position_z { builder.add_position_z(x); }
     if let Some(x) = args.position_y { builder.add_position_y(x); }
     if let Some(x) = args.position_x { builder.add_position_x(x); }
     if let Some(x) = args.skew_axis { builder.add_skew_axis(x); }
@@ -7237,6 +7294,14 @@ impl<'a> Transform<'a> {
     if let Some(x) = args.scale { builder.add_scale(x); }
     if let Some(x) = args.position { builder.add_position(x); }
     if let Some(x) = args.anchor { builder.add_anchor(x); }
+    builder.add_orientation_z_type(args.orientation_z_type);
+    builder.add_orientation_y_type(args.orientation_y_type);
+    builder.add_orientation_x_type(args.orientation_x_type);
+    builder.add_rotation_y_type(args.rotation_y_type);
+    builder.add_rotation_x_type(args.rotation_x_type);
+    builder.add_scale_z_type(args.scale_z_type);
+    builder.add_anchor_z_type(args.anchor_z_type);
+    builder.add_position_z_type(args.position_z_type);
     builder.add_position_y_type(args.position_y_type);
     builder.add_position_x_type(args.position_x_type);
     builder.add_split_position(args.split_position);
@@ -7378,6 +7443,118 @@ impl<'a> Transform<'a> {
       )),
       _ => ScalarValueT::NONE,
     };
+    let position_z = match self.position_z_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.position_z_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.position_z_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let anchor_z = match self.anchor_z_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.anchor_z_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.anchor_z_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let scale_z = match self.scale_z_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.scale_z_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.scale_z_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let rotation_x = match self.rotation_x_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.rotation_x_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.rotation_x_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let rotation_y = match self.rotation_y_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.rotation_y_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.rotation_y_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let orientation_x = match self.orientation_x_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.orientation_x_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.orientation_x_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let orientation_y = match self.orientation_y_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.orientation_y_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.orientation_y_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let orientation_z = match self.orientation_z_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.orientation_z_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.orientation_z_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
     TransformT {
       anchor,
       position,
@@ -7389,6 +7566,14 @@ impl<'a> Transform<'a> {
       split_position,
       position_x,
       position_y,
+      position_z,
+      anchor_z,
+      scale_z,
+      rotation_x,
+      rotation_y,
+      orientation_x,
+      orientation_y,
+      orientation_z,
     }
   }
 
@@ -7528,6 +7713,120 @@ impl<'a> Transform<'a> {
     // Created from valid Table for this object
     // which contains a valid value in this slot
     unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_POSITION_Y, None)}
+  }
+  #[inline]
+  pub fn position_z_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_POSITION_Z_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn position_z(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_POSITION_Z, None)}
+  }
+  #[inline]
+  pub fn anchor_z_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_ANCHOR_Z_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn anchor_z(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_ANCHOR_Z, None)}
+  }
+  #[inline]
+  pub fn scale_z_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_SCALE_Z_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  /// Percent. Only seen through a parented child's depth.
+  #[inline]
+  pub fn scale_z(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_SCALE_Z, None)}
+  }
+  #[inline]
+  pub fn rotation_x_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_ROTATION_X_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn rotation_x(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_ROTATION_X, None)}
+  }
+  #[inline]
+  pub fn rotation_y_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_ROTATION_Y_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn rotation_y(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_ROTATION_Y, None)}
+  }
+  #[inline]
+  pub fn orientation_x_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_ORIENTATION_X_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  /// A second rotation, applied after the others (After Effects "Orientation").
+  #[inline]
+  pub fn orientation_x(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_ORIENTATION_X, None)}
+  }
+  #[inline]
+  pub fn orientation_y_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_ORIENTATION_Y_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn orientation_y(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_ORIENTATION_Y, None)}
+  }
+  #[inline]
+  pub fn orientation_z_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(Transform::VT_ORIENTATION_Z_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn orientation_z(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Transform::VT_ORIENTATION_Z, None)}
   }
   #[inline]
   #[allow(non_snake_case)]
@@ -7799,6 +8098,246 @@ impl<'a> Transform<'a> {
     }
   }
 
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn position_z_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.position_z_type() == ScalarValue::StaticScalar {
+      self.position_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn position_z_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.position_z_type() == ScalarValue::AnimatedScalar {
+      self.position_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn anchor_z_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.anchor_z_type() == ScalarValue::StaticScalar {
+      self.anchor_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn anchor_z_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.anchor_z_type() == ScalarValue::AnimatedScalar {
+      self.anchor_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn scale_z_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.scale_z_type() == ScalarValue::StaticScalar {
+      self.scale_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn scale_z_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.scale_z_type() == ScalarValue::AnimatedScalar {
+      self.scale_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn rotation_x_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.rotation_x_type() == ScalarValue::StaticScalar {
+      self.rotation_x().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn rotation_x_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.rotation_x_type() == ScalarValue::AnimatedScalar {
+      self.rotation_x().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn rotation_y_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.rotation_y_type() == ScalarValue::StaticScalar {
+      self.rotation_y().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn rotation_y_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.rotation_y_type() == ScalarValue::AnimatedScalar {
+      self.rotation_y().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn orientation_x_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.orientation_x_type() == ScalarValue::StaticScalar {
+      self.orientation_x().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn orientation_x_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.orientation_x_type() == ScalarValue::AnimatedScalar {
+      self.orientation_x().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn orientation_y_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.orientation_y_type() == ScalarValue::StaticScalar {
+      self.orientation_y().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn orientation_y_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.orientation_y_type() == ScalarValue::AnimatedScalar {
+      self.orientation_y().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn orientation_z_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.orientation_z_type() == ScalarValue::StaticScalar {
+      self.orientation_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn orientation_z_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.orientation_z_type() == ScalarValue::AnimatedScalar {
+      self.orientation_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
 }
 
 impl ::flatbuffers::Verifiable for Transform<'_> {
@@ -7871,6 +8410,62 @@ impl ::flatbuffers::Verifiable for Transform<'_> {
           _ => Ok(()),
         }
      })?
+     .visit_union::<ScalarValue, _>("position_z_type", Self::VT_POSITION_Z_TYPE, "position_z", Self::VT_POSITION_Z, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("anchor_z_type", Self::VT_ANCHOR_Z_TYPE, "anchor_z", Self::VT_ANCHOR_Z, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("scale_z_type", Self::VT_SCALE_Z_TYPE, "scale_z", Self::VT_SCALE_Z, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("rotation_x_type", Self::VT_ROTATION_X_TYPE, "rotation_x", Self::VT_ROTATION_X, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("rotation_y_type", Self::VT_ROTATION_Y_TYPE, "rotation_y", Self::VT_ROTATION_Y, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("orientation_x_type", Self::VT_ORIENTATION_X_TYPE, "orientation_x", Self::VT_ORIENTATION_X, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("orientation_y_type", Self::VT_ORIENTATION_Y_TYPE, "orientation_y", Self::VT_ORIENTATION_Y, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("orientation_z_type", Self::VT_ORIENTATION_Z_TYPE, "orientation_z", Self::VT_ORIENTATION_Z, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
      .finish();
     Ok(())
   }
@@ -7895,6 +8490,22 @@ pub struct TransformArgs {
     pub position_x: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
     pub position_y_type: ScalarValue,
     pub position_y: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub position_z_type: ScalarValue,
+    pub position_z: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub anchor_z_type: ScalarValue,
+    pub anchor_z: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub scale_z_type: ScalarValue,
+    pub scale_z: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub rotation_x_type: ScalarValue,
+    pub rotation_x: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub rotation_y_type: ScalarValue,
+    pub rotation_y: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub orientation_x_type: ScalarValue,
+    pub orientation_x: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub orientation_y_type: ScalarValue,
+    pub orientation_y: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub orientation_z_type: ScalarValue,
+    pub orientation_z: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
 }
 impl<'a> Default for TransformArgs {
   #[inline]
@@ -7919,6 +8530,22 @@ impl<'a> Default for TransformArgs {
       position_x: None,
       position_y_type: ScalarValue::NONE,
       position_y: None,
+      position_z_type: ScalarValue::NONE,
+      position_z: None,
+      anchor_z_type: ScalarValue::NONE,
+      anchor_z: None,
+      scale_z_type: ScalarValue::NONE,
+      scale_z: None,
+      rotation_x_type: ScalarValue::NONE,
+      rotation_x: None,
+      rotation_y_type: ScalarValue::NONE,
+      rotation_y: None,
+      orientation_x_type: ScalarValue::NONE,
+      orientation_x: None,
+      orientation_y_type: ScalarValue::NONE,
+      orientation_y: None,
+      orientation_z_type: ScalarValue::NONE,
+      orientation_z: None,
     }
   }
 }
@@ -8003,6 +8630,70 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> TransformBuilder<'a, 'b, A> {
   #[inline]
   pub fn add_position_y(&mut self, position_y: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
     self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_POSITION_Y, position_y);
+  }
+  #[inline]
+  pub fn add_position_z_type(&mut self, position_z_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_POSITION_Z_TYPE, position_z_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_position_z(&mut self, position_z: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_POSITION_Z, position_z);
+  }
+  #[inline]
+  pub fn add_anchor_z_type(&mut self, anchor_z_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_ANCHOR_Z_TYPE, anchor_z_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_anchor_z(&mut self, anchor_z: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_ANCHOR_Z, anchor_z);
+  }
+  #[inline]
+  pub fn add_scale_z_type(&mut self, scale_z_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_SCALE_Z_TYPE, scale_z_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_scale_z(&mut self, scale_z: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_SCALE_Z, scale_z);
+  }
+  #[inline]
+  pub fn add_rotation_x_type(&mut self, rotation_x_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_ROTATION_X_TYPE, rotation_x_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_rotation_x(&mut self, rotation_x: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_ROTATION_X, rotation_x);
+  }
+  #[inline]
+  pub fn add_rotation_y_type(&mut self, rotation_y_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_ROTATION_Y_TYPE, rotation_y_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_rotation_y(&mut self, rotation_y: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_ROTATION_Y, rotation_y);
+  }
+  #[inline]
+  pub fn add_orientation_x_type(&mut self, orientation_x_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_ORIENTATION_X_TYPE, orientation_x_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_orientation_x(&mut self, orientation_x: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_ORIENTATION_X, orientation_x);
+  }
+  #[inline]
+  pub fn add_orientation_y_type(&mut self, orientation_y_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_ORIENTATION_Y_TYPE, orientation_y_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_orientation_y(&mut self, orientation_y: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_ORIENTATION_Y, orientation_y);
+  }
+  #[inline]
+  pub fn add_orientation_z_type(&mut self, orientation_z_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(Transform::VT_ORIENTATION_Z_TYPE, orientation_z_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_orientation_z(&mut self, orientation_z: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Transform::VT_ORIENTATION_Z, orientation_z);
   }
   #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> TransformBuilder<'a, 'b, A> {
@@ -8212,6 +8903,174 @@ impl ::core::fmt::Debug for Transform<'_> {
           ds.field("position_y", &x)
         },
       };
+      ds.field("position_z_type", &self.position_z_type());
+      match self.position_z_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.position_z_as_static_scalar() {
+            ds.field("position_z", &x)
+          } else {
+            ds.field("position_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.position_z_as_animated_scalar() {
+            ds.field("position_z", &x)
+          } else {
+            ds.field("position_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("position_z", &x)
+        },
+      };
+      ds.field("anchor_z_type", &self.anchor_z_type());
+      match self.anchor_z_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.anchor_z_as_static_scalar() {
+            ds.field("anchor_z", &x)
+          } else {
+            ds.field("anchor_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.anchor_z_as_animated_scalar() {
+            ds.field("anchor_z", &x)
+          } else {
+            ds.field("anchor_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("anchor_z", &x)
+        },
+      };
+      ds.field("scale_z_type", &self.scale_z_type());
+      match self.scale_z_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.scale_z_as_static_scalar() {
+            ds.field("scale_z", &x)
+          } else {
+            ds.field("scale_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.scale_z_as_animated_scalar() {
+            ds.field("scale_z", &x)
+          } else {
+            ds.field("scale_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("scale_z", &x)
+        },
+      };
+      ds.field("rotation_x_type", &self.rotation_x_type());
+      match self.rotation_x_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.rotation_x_as_static_scalar() {
+            ds.field("rotation_x", &x)
+          } else {
+            ds.field("rotation_x", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.rotation_x_as_animated_scalar() {
+            ds.field("rotation_x", &x)
+          } else {
+            ds.field("rotation_x", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("rotation_x", &x)
+        },
+      };
+      ds.field("rotation_y_type", &self.rotation_y_type());
+      match self.rotation_y_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.rotation_y_as_static_scalar() {
+            ds.field("rotation_y", &x)
+          } else {
+            ds.field("rotation_y", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.rotation_y_as_animated_scalar() {
+            ds.field("rotation_y", &x)
+          } else {
+            ds.field("rotation_y", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("rotation_y", &x)
+        },
+      };
+      ds.field("orientation_x_type", &self.orientation_x_type());
+      match self.orientation_x_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.orientation_x_as_static_scalar() {
+            ds.field("orientation_x", &x)
+          } else {
+            ds.field("orientation_x", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.orientation_x_as_animated_scalar() {
+            ds.field("orientation_x", &x)
+          } else {
+            ds.field("orientation_x", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("orientation_x", &x)
+        },
+      };
+      ds.field("orientation_y_type", &self.orientation_y_type());
+      match self.orientation_y_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.orientation_y_as_static_scalar() {
+            ds.field("orientation_y", &x)
+          } else {
+            ds.field("orientation_y", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.orientation_y_as_animated_scalar() {
+            ds.field("orientation_y", &x)
+          } else {
+            ds.field("orientation_y", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("orientation_y", &x)
+        },
+      };
+      ds.field("orientation_z_type", &self.orientation_z_type());
+      match self.orientation_z_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.orientation_z_as_static_scalar() {
+            ds.field("orientation_z", &x)
+          } else {
+            ds.field("orientation_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.orientation_z_as_animated_scalar() {
+            ds.field("orientation_z", &x)
+          } else {
+            ds.field("orientation_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("orientation_z", &x)
+        },
+      };
       ds.finish()
   }
 }
@@ -8228,6 +9087,14 @@ pub struct TransformT {
   pub split_position: bool,
   pub position_x: ScalarValueT,
   pub position_y: ScalarValueT,
+  pub position_z: ScalarValueT,
+  pub anchor_z: ScalarValueT,
+  pub scale_z: ScalarValueT,
+  pub rotation_x: ScalarValueT,
+  pub rotation_y: ScalarValueT,
+  pub orientation_x: ScalarValueT,
+  pub orientation_y: ScalarValueT,
+  pub orientation_z: ScalarValueT,
 }
 impl Default for TransformT {
   fn default() -> Self {
@@ -8242,6 +9109,14 @@ impl Default for TransformT {
       split_position: false,
       position_x: ScalarValueT::NONE,
       position_y: ScalarValueT::NONE,
+      position_z: ScalarValueT::NONE,
+      anchor_z: ScalarValueT::NONE,
+      scale_z: ScalarValueT::NONE,
+      rotation_x: ScalarValueT::NONE,
+      rotation_y: ScalarValueT::NONE,
+      orientation_x: ScalarValueT::NONE,
+      orientation_y: ScalarValueT::NONE,
+      orientation_z: ScalarValueT::NONE,
     }
   }
 }
@@ -8269,6 +9144,22 @@ impl TransformT {
     let position_x = self.position_x.pack(_fbb);
     let position_y_type = self.position_y.scalar_value_type();
     let position_y = self.position_y.pack(_fbb);
+    let position_z_type = self.position_z.scalar_value_type();
+    let position_z = self.position_z.pack(_fbb);
+    let anchor_z_type = self.anchor_z.scalar_value_type();
+    let anchor_z = self.anchor_z.pack(_fbb);
+    let scale_z_type = self.scale_z.scalar_value_type();
+    let scale_z = self.scale_z.pack(_fbb);
+    let rotation_x_type = self.rotation_x.scalar_value_type();
+    let rotation_x = self.rotation_x.pack(_fbb);
+    let rotation_y_type = self.rotation_y.scalar_value_type();
+    let rotation_y = self.rotation_y.pack(_fbb);
+    let orientation_x_type = self.orientation_x.scalar_value_type();
+    let orientation_x = self.orientation_x.pack(_fbb);
+    let orientation_y_type = self.orientation_y.scalar_value_type();
+    let orientation_y = self.orientation_y.pack(_fbb);
+    let orientation_z_type = self.orientation_z.scalar_value_type();
+    let orientation_z = self.orientation_z.pack(_fbb);
     Transform::create(_fbb, &TransformArgs{
       anchor_type,
       anchor,
@@ -8289,6 +9180,22 @@ impl TransformT {
       position_x,
       position_y_type,
       position_y,
+      position_z_type,
+      position_z,
+      anchor_z_type,
+      anchor_z,
+      scale_z_type,
+      scale_z,
+      rotation_x_type,
+      rotation_x,
+      rotation_y_type,
+      rotation_y,
+      orientation_x_type,
+      orientation_x,
+      orientation_y_type,
+      orientation_y,
+      orientation_z_type,
+      orientation_z,
     })
   }
 }
@@ -18849,6 +19756,439 @@ impl SlotLayerT {
     })
   }
 }
+pub enum CameraLayerOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// A viewpoint for the 3D layers of its composition; the first one visible in the layer list is used. It sits at the
+/// layer's position (x, y, `position_z`) and turns with `rotation_x`, `rotation_y`, `rotation` and the orientation.
+pub struct CameraLayer<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for CameraLayer<'a> {
+  type Inner = CameraLayer<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> CameraLayer<'a> {
+  pub const VT_ZOOM_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_ZOOM: ::flatbuffers::VOffsetT = 6;
+  pub const VT_LOOK_AT_TYPE: ::flatbuffers::VOffsetT = 8;
+  pub const VT_LOOK_AT: ::flatbuffers::VOffsetT = 10;
+  pub const VT_LOOK_AT_Z_TYPE: ::flatbuffers::VOffsetT = 12;
+  pub const VT_LOOK_AT_Z: ::flatbuffers::VOffsetT = 14;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    CameraLayer { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args CameraLayerArgs
+  ) -> ::flatbuffers::WIPOffset<CameraLayer<'bldr>> {
+    let mut builder = CameraLayerBuilder::new(_fbb);
+    if let Some(x) = args.look_at_z { builder.add_look_at_z(x); }
+    if let Some(x) = args.look_at { builder.add_look_at(x); }
+    if let Some(x) = args.zoom { builder.add_zoom(x); }
+    builder.add_look_at_z_type(args.look_at_z_type);
+    builder.add_look_at_type(args.look_at_type);
+    builder.add_zoom_type(args.zoom_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> CameraLayerT {
+    let zoom = match self.zoom_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.zoom_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.zoom_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let look_at = match self.look_at_type() {
+      VectorValue::NONE => VectorValueT::NONE,
+      VectorValue::StaticVector => VectorValueT::StaticVector(alloc::boxed::Box::new(
+        self.look_at_as_static_vector()
+            .expect("Invalid union table, expected `VectorValue::StaticVector`.")
+            .unpack()
+      )),
+      VectorValue::AnimatedVector => VectorValueT::AnimatedVector(alloc::boxed::Box::new(
+        self.look_at_as_animated_vector()
+            .expect("Invalid union table, expected `VectorValue::AnimatedVector`.")
+            .unpack()
+      )),
+      _ => VectorValueT::NONE,
+    };
+    let look_at_z = match self.look_at_z_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.look_at_z_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.look_at_z_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    CameraLayerT {
+      zoom,
+      look_at,
+      look_at_z,
+    }
+  }
+
+  #[inline]
+  pub fn zoom_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(CameraLayer::VT_ZOOM_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  /// The distance, in composition pixels, at which a layer draws at its own size.
+  #[inline]
+  pub fn zoom(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(CameraLayer::VT_ZOOM, None)}
+  }
+  #[inline]
+  pub fn look_at_type(&self) -> VectorValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<VectorValue>(CameraLayer::VT_LOOK_AT_TYPE, Some(VectorValue::NONE)).unwrap()}
+  }
+  /// When present, the camera also turns to face this point.
+  #[inline]
+  pub fn look_at(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(CameraLayer::VT_LOOK_AT, None)}
+  }
+  #[inline]
+  pub fn look_at_z_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(CameraLayer::VT_LOOK_AT_Z_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn look_at_z(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(CameraLayer::VT_LOOK_AT_Z, None)}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn zoom_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.zoom_type() == ScalarValue::StaticScalar {
+      self.zoom().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn zoom_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.zoom_type() == ScalarValue::AnimatedScalar {
+      self.zoom().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn look_at_as_static_vector(&self) -> Option<StaticVector<'a>> {
+    if self.look_at_type() == VectorValue::StaticVector {
+      self.look_at().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticVector::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn look_at_as_animated_vector(&self) -> Option<AnimatedVector<'a>> {
+    if self.look_at_type() == VectorValue::AnimatedVector {
+      self.look_at().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedVector::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn look_at_z_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.look_at_z_type() == ScalarValue::StaticScalar {
+      self.look_at_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn look_at_z_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.look_at_z_type() == ScalarValue::AnimatedScalar {
+      self.look_at_z().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for CameraLayer<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<ScalarValue, _>("zoom_type", Self::VT_ZOOM_TYPE, "zoom", Self::VT_ZOOM, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<VectorValue, _>("look_at_type", Self::VT_LOOK_AT_TYPE, "look_at", Self::VT_LOOK_AT, false, |key, v, pos| {
+        match key {
+          VectorValue::StaticVector => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticVector>>("VectorValue::StaticVector", pos),
+          VectorValue::AnimatedVector => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedVector>>("VectorValue::AnimatedVector", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("look_at_z_type", Self::VT_LOOK_AT_Z_TYPE, "look_at_z", Self::VT_LOOK_AT_Z, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .finish();
+    Ok(())
+  }
+}
+pub struct CameraLayerArgs {
+    pub zoom_type: ScalarValue,
+    pub zoom: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub look_at_type: VectorValue,
+    pub look_at: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub look_at_z_type: ScalarValue,
+    pub look_at_z: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+}
+impl<'a> Default for CameraLayerArgs {
+  #[inline]
+  fn default() -> Self {
+    CameraLayerArgs {
+      zoom_type: ScalarValue::NONE,
+      zoom: None,
+      look_at_type: VectorValue::NONE,
+      look_at: None,
+      look_at_z_type: ScalarValue::NONE,
+      look_at_z: None,
+    }
+  }
+}
+
+pub struct CameraLayerBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> CameraLayerBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_zoom_type(&mut self, zoom_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(CameraLayer::VT_ZOOM_TYPE, zoom_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_zoom(&mut self, zoom: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(CameraLayer::VT_ZOOM, zoom);
+  }
+  #[inline]
+  pub fn add_look_at_type(&mut self, look_at_type: VectorValue) {
+    self.fbb_.push_slot::<VectorValue>(CameraLayer::VT_LOOK_AT_TYPE, look_at_type, VectorValue::NONE);
+  }
+  #[inline]
+  pub fn add_look_at(&mut self, look_at: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(CameraLayer::VT_LOOK_AT, look_at);
+  }
+  #[inline]
+  pub fn add_look_at_z_type(&mut self, look_at_z_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(CameraLayer::VT_LOOK_AT_Z_TYPE, look_at_z_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_look_at_z(&mut self, look_at_z: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(CameraLayer::VT_LOOK_AT_Z, look_at_z);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> CameraLayerBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    CameraLayerBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<CameraLayer<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for CameraLayer<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("CameraLayer");
+      ds.field("zoom_type", &self.zoom_type());
+      match self.zoom_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.zoom_as_static_scalar() {
+            ds.field("zoom", &x)
+          } else {
+            ds.field("zoom", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.zoom_as_animated_scalar() {
+            ds.field("zoom", &x)
+          } else {
+            ds.field("zoom", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("zoom", &x)
+        },
+      };
+      ds.field("look_at_type", &self.look_at_type());
+      match self.look_at_type() {
+        VectorValue::StaticVector => {
+          if let Some(x) = self.look_at_as_static_vector() {
+            ds.field("look_at", &x)
+          } else {
+            ds.field("look_at", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        VectorValue::AnimatedVector => {
+          if let Some(x) = self.look_at_as_animated_vector() {
+            ds.field("look_at", &x)
+          } else {
+            ds.field("look_at", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("look_at", &x)
+        },
+      };
+      ds.field("look_at_z_type", &self.look_at_z_type());
+      match self.look_at_z_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.look_at_z_as_static_scalar() {
+            ds.field("look_at_z", &x)
+          } else {
+            ds.field("look_at_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.look_at_z_as_animated_scalar() {
+            ds.field("look_at_z", &x)
+          } else {
+            ds.field("look_at_z", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("look_at_z", &x)
+        },
+      };
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct CameraLayerT {
+  pub zoom: ScalarValueT,
+  pub look_at: VectorValueT,
+  pub look_at_z: ScalarValueT,
+}
+impl Default for CameraLayerT {
+  fn default() -> Self {
+    Self {
+      zoom: ScalarValueT::NONE,
+      look_at: VectorValueT::NONE,
+      look_at_z: ScalarValueT::NONE,
+    }
+  }
+}
+impl CameraLayerT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<CameraLayer<'b>> {
+    let zoom_type = self.zoom.scalar_value_type();
+    let zoom = self.zoom.pack(_fbb);
+    let look_at_type = self.look_at.vector_value_type();
+    let look_at = self.look_at.pack(_fbb);
+    let look_at_z_type = self.look_at_z.scalar_value_type();
+    let look_at_z = self.look_at_z.pack(_fbb);
+    CameraLayer::create(_fbb, &CameraLayerArgs{
+      zoom_type,
+      zoom,
+      look_at_type,
+      look_at,
+      look_at_z_type,
+      look_at_z,
+    })
+  }
+}
 pub enum LayerOffset {}
 #[derive(Copy, Clone, PartialEq)]
 
@@ -18886,6 +20226,7 @@ impl<'a> Layer<'a> {
   pub const VT_ID: ::flatbuffers::VOffsetT = 40;
   pub const VT_EFFECTS: ::flatbuffers::VOffsetT = 42;
   pub const VT_EXPRESSIONS: ::flatbuffers::VOffsetT = 44;
+  pub const VT_THREE_D: ::flatbuffers::VOffsetT = 46;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -18912,6 +20253,7 @@ impl<'a> Layer<'a> {
     builder.add_uid(args.uid);
     builder.add_index(args.index);
     if let Some(x) = args.content { builder.add_content(x); }
+    builder.add_three_d(args.three_d);
     builder.add_auto_orient(args.auto_orient);
     builder.add_is_matte_source(args.is_matte_source);
     builder.add_hidden(args.hidden);
@@ -18959,6 +20301,11 @@ impl<'a> Layer<'a> {
             .expect("Invalid union table, expected `LayerContent::SlotLayer`.")
             .unpack()
       )),
+      LayerContent::CameraLayer => LayerContentT::CameraLayer(alloc::boxed::Box::new(
+        self.content_as_camera_layer()
+            .expect("Invalid union table, expected `LayerContent::CameraLayer`.")
+            .unpack()
+      )),
       _ => LayerContentT::NONE,
     };
     let index = self.index();
@@ -18992,6 +20339,7 @@ impl<'a> Layer<'a> {
     let expressions = self.expressions().map(|x| {
       x.iter().map(|t| t.unpack()).collect()
     });
+    let three_d = self.three_d();
     LayerT {
       content,
       index,
@@ -19013,6 +20361,7 @@ impl<'a> Layer<'a> {
       id,
       effects,
       expressions,
+      three_d,
     }
   }
 
@@ -19174,6 +20523,14 @@ impl<'a> Layer<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Expression>>>>(Layer::VT_EXPRESSIONS, None)}
   }
+  /// Placed in depth and seen by its composition's camera.
+  #[inline]
+  pub fn three_d(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(Layer::VT_THREE_D, Some(false)).unwrap()}
+  }
   #[inline]
   #[allow(non_snake_case)]
   pub fn content_as_shape_layer(&self) -> Option<ShapeLayer<'a>> {
@@ -19279,6 +20636,21 @@ impl<'a> Layer<'a> {
     }
   }
 
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn content_as_camera_layer(&self) -> Option<CameraLayer<'a>> {
+    if self.content_type() == LayerContent::CameraLayer {
+      self.content().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { CameraLayer::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
 }
 
 impl ::flatbuffers::Verifiable for Layer<'_> {
@@ -19296,6 +20668,7 @@ impl ::flatbuffers::Verifiable for Layer<'_> {
           LayerContent::TextLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<TextLayer>>("LayerContent::TextLayer", pos),
           LayerContent::NullLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<NullLayer>>("LayerContent::NullLayer", pos),
           LayerContent::SlotLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<SlotLayer>>("LayerContent::SlotLayer", pos),
+          LayerContent::CameraLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<CameraLayer>>("LayerContent::CameraLayer", pos),
           _ => Ok(()),
         }
      })?
@@ -19318,6 +20691,7 @@ impl ::flatbuffers::Verifiable for Layer<'_> {
      .visit_field::<::flatbuffers::ForwardsUOffset<&str>>("id", Self::VT_ID, false)?
      .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<Effect>>>>("effects", Self::VT_EFFECTS, false)?
      .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<Expression>>>>("expressions", Self::VT_EXPRESSIONS, false)?
+     .visit_field::<bool>("three_d", Self::VT_THREE_D, false)?
      .finish();
     Ok(())
   }
@@ -19344,6 +20718,7 @@ pub struct LayerArgs<'a> {
     pub id: Option<::flatbuffers::WIPOffset<&'a str>>,
     pub effects: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Effect<'a>>>>>,
     pub expressions: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Expression<'a>>>>>,
+    pub three_d: bool,
 }
 impl<'a> Default for LayerArgs<'a> {
   #[inline]
@@ -19370,6 +20745,7 @@ impl<'a> Default for LayerArgs<'a> {
       id: None,
       effects: None,
       expressions: None,
+      three_d: false,
     }
   }
 }
@@ -19464,6 +20840,10 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> LayerBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Layer::VT_EXPRESSIONS, expressions);
   }
   #[inline]
+  pub fn add_three_d(&mut self, three_d: bool) {
+    self.fbb_.push_slot::<bool>(Layer::VT_THREE_D, three_d, false);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> LayerBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     LayerBuilder {
@@ -19532,6 +20912,13 @@ impl ::core::fmt::Debug for Layer<'_> {
             ds.field("content", &"InvalidFlatbuffer: Union discriminant does not match value.")
           }
         },
+        LayerContent::CameraLayer => {
+          if let Some(x) = self.content_as_camera_layer() {
+            ds.field("content", &x)
+          } else {
+            ds.field("content", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
         _ => {
           let x: Option<()> = None;
           ds.field("content", &x)
@@ -19556,6 +20943,7 @@ impl ::core::fmt::Debug for Layer<'_> {
       ds.field("id", &self.id());
       ds.field("effects", &self.effects());
       ds.field("expressions", &self.expressions());
+      ds.field("three_d", &self.three_d());
       ds.finish()
   }
 }
@@ -19582,6 +20970,7 @@ pub struct LayerT {
   pub id: Option<alloc::string::String>,
   pub effects: Option<alloc::vec::Vec<EffectT>>,
   pub expressions: Option<alloc::vec::Vec<ExpressionT>>,
+  pub three_d: bool,
 }
 impl Default for LayerT {
   fn default() -> Self {
@@ -19606,6 +20995,7 @@ impl Default for LayerT {
       id: None,
       effects: None,
       expressions: None,
+      three_d: false,
     }
   }
 }
@@ -19647,6 +21037,7 @@ impl LayerT {
     let expressions = self.expressions.as_ref().map(|x|{
       let w: alloc::vec::Vec<_> = x.iter().map(|t| t.pack(_fbb)).collect();_fbb.create_vector(&w)
     });
+    let three_d = self.three_d;
     Layer::create(_fbb, &LayerArgs{
       content_type,
       content,
@@ -19669,6 +21060,7 @@ impl LayerT {
       id,
       effects,
       expressions,
+      three_d,
     })
   }
 }
