@@ -18592,7 +18592,8 @@ pub enum SlotLayerOffset {}
 /// A place in the layer stack for content the app supplies: a box from (0, 0) to (width, height) in layer
 /// space. The layers below and above it are drawn on separate surfaces. A slot nothing fills draws nothing.
 /// The app addresses it by the layer's `id`, or its `name` when that is empty. It has no masks, matte or
-/// blend mode, cannot be a matte source, and belongs to the root composition.
+/// blend mode and cannot be a matte source. It may be in the root composition or any precomp; a precomp
+/// layer with a slot somewhere inside likewise has no masks or matte and is not a matte source.
 pub struct SlotLayer<'a> {
   pub _tab: ::flatbuffers::Table<'a>,
 }

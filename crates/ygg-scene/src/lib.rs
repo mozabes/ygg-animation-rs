@@ -12,6 +12,8 @@
 //! * [`Node::Clip`]: draw `body` clipped to a path (a precomp's rectangle, a lone mask).
 //! * [`Node::Isolated`]: draw `body` into a surface of its own, apply masks, then the matte, then
 //!   composite the result once with `opacity` and `blend`.
+//! * [`Node::Slot`]: where a slot layer sits in the stack, for a host that puts its own content there.
+//!   The backends draw nothing for it.
 
 mod affine;
 pub use affine::Affine;
@@ -173,11 +175,47 @@ pub struct Isolated {
     pub matte: Option<Matte>,
 }
 
+/// A slot layer's box, `0 0 width height` in local space. The nodes around it (clips, isolated
+/// groups) apply to what the host puts there, as they would to anything drawn at this point.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Slot {
+    /// The layer's `id`, or its `name` when that is empty.
+    pub name: String,
+    /// `name`, prefixed by the precomp layers it is inside ("left/card").
+    pub path: String,
+    pub width: f64,
+    pub height: f64,
+    /// Local space to device pixels.
+    pub transform: Affine,
+    /// Within the enclosing nodes.
+    pub opacity: f32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node {
     Draw(Draw),
     Clip(Clip),
     Isolated(Isolated),
+    Slot(Slot),
+}
+
+impl Scene {
+    /// The scene's slots, bottom first.
+    pub fn slots(&self) -> Vec<&Slot> {
+        fn go<'a>(nodes: &'a [Node], out: &mut Vec<&'a Slot>) {
+            for n in nodes {
+                match n {
+                    Node::Slot(s) => out.push(s),
+                    Node::Clip(c) => go(&c.body, out),
+                    Node::Isolated(i) => go(&i.body, out),
+                    Node::Draw(_) => {}
+                }
+            }
+        }
+        let mut out = Vec::new();
+        go(&self.nodes, &mut out);
+        out
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -195,7 +233,7 @@ impl Scene {
             nodes
                 .iter()
                 .map(|n| match n {
-                    Node::Draw(_) => 1,
+                    Node::Draw(_) | Node::Slot(_) => 1,
                     Node::Clip(c) => 1 + go(&c.body),
                     Node::Isolated(i) => 1 + go(&i.body) + i.matte.as_ref().map_or(0, |m| go(&m.source)),
                 })

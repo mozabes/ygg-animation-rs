@@ -1,0 +1,11 @@
+{
+  "name": "slots", "width": 200, "height": 100, "outPoint": 30,
+  "layers": [
+    { "type": "precomp", "name": "left", "refId": "deck", "position": [10, 0] },
+    { "type": "precomp", "id": "right", "refId": "deck", "position": [110, 0], "opacity": 50 },
+    { "type": "solid", "width": 200, "height": 100, "color": "#101820" }
+  ],
+  "precomps": [
+    { "id": "deck", "layers": [{ "type": "slot", "name": "card", "width": 40, "height": 30, "position": [5, 20], "opacity": 80 }] }
+  ]
+}

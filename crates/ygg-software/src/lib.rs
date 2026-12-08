@@ -214,6 +214,7 @@ fn draw_nodes(target: &mut sk::Pixmap, nodes: &[Node], images: &Images, clip: Op
                 }
             }
             Node::Isolated(iso) => draw_isolated(target, iso, images, clip),
+            Node::Slot(_) => {} // the host's to fill
         }
     }
 }

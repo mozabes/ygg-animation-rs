@@ -351,6 +351,7 @@ impl Renderer {
                     self.flush(enc, target, &mut batch);
                     self.isolated(enc, target, iso, images);
                 }
+                Node::Slot(_) => {} // the host's to fill
             }
         }
         self.flush(enc, target, &mut batch);

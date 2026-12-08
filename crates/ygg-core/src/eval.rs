@@ -36,7 +36,7 @@ impl<'a> Frame<'a> {
 pub fn evaluate(f: &Frame<'_>, frame: f64) -> Scene {
     let ev = Eval { anim: f.anim };
     let mut nodes = Vec::new();
-    ev.render_comp(&mut nodes, f.base, f.anim.layers.as_deref().unwrap_or(&[]), frame, 1.0);
+    ev.render_comp(&mut nodes, f.base, f.anim.layers.as_deref().unwrap_or(&[]), frame, 1.0, String::new());
     Scene { width: f.width, height: f.height, nodes }
 }
 
@@ -78,6 +78,8 @@ struct Comp<'a> {
     base: Affine,
     frame: f64,
     worlds: RefCell<HashMap<*const LayerT, Affine>>,
+    /// The precomp layers this composition is inside, as the start of a slot's path ("left/").
+    path: String,
 }
 
 fn layer_local(layer: &LayerT, frame: f64) -> Affine {
@@ -127,6 +129,11 @@ fn blend_of(bm: BlendMode) -> sc::Blend {
     }
 }
 
+/// A layer's `id`, or its `name` when that is empty (layers.ts `slotKey`).
+fn slot_key(layer: &LayerT) -> &str {
+    layer.id.as_deref().filter(|s| !s.is_empty()).or(layer.name.as_deref()).unwrap_or("")
+}
+
 fn drawn_masks(layer: &LayerT) -> Vec<&MaskT> {
     layer.masks.iter().flatten().filter(|m| m.mode != MaskMode::None).collect()
 }
@@ -143,8 +150,8 @@ fn shapes_of(layer: &LayerT) -> &[ShapeT] {
 }
 
 impl<'a> Eval<'a> {
-    fn render_comp(&self, out: &mut Vec<Node>, base: Affine, layers: &'a [LayerT], frame: f64, alpha: f64) {
-        let comp = Comp { layers, by_index: layers.iter().map(|l| (l.index, l)).collect(), base, frame, worlds: RefCell::new(HashMap::new()) };
+    fn render_comp(&self, out: &mut Vec<Node>, base: Affine, layers: &'a [LayerT], frame: f64, alpha: f64, path: String) {
+        let comp = Comp { layers, by_index: layers.iter().map(|l| (l.index, l)).collect(), base, frame, worlds: RefCell::new(HashMap::new()), path };
         for layer in layers.iter().rev() {
             self.render_layer(out, &comp, layer, alpha, false);
         }
@@ -162,6 +169,22 @@ impl<'a> Eval<'a> {
             return;
         }
         if matches!(layer.content, LayerContentT::NullLayer(_)) {
+            return;
+        }
+        if let LayerContentT::SlotLayer(slot) = &layer.content {
+            let opacity = (alpha * opacity_of(layer.transform.as_deref(), frame)).min(1.0);
+            // A matte source is never shown, so neither is a slot reached through one.
+            if !forced && opacity > 0.0 {
+                let name = slot_key(layer).to_string();
+                out.push(Node::Slot(sc::Slot {
+                    path: format!("{}{name}", comp.path),
+                    name,
+                    width: slot.width as f64,
+                    height: slot.height as f64,
+                    transform: layer_world(comp, layer, 0),
+                    opacity: opacity as f32,
+                }));
+            }
             return;
         }
         // Text layers are not evaluated yet (see the crate docs): they draw nothing.
@@ -263,13 +286,15 @@ impl<'a> Eval<'a> {
                     (frame - layer.start_time as f64) / if ts != 0.0 { ts } else { 1.0 }
                 };
                 let layers = pc.layers.as_deref().unwrap_or(&[]);
+                let key = slot_key(layer);
+                let path = if key.is_empty() { format!("{}#{}/", comp.path, layer.index) } else { format!("{}{key}/", comp.path) };
                 // The precomp's own blend mode never reaches its layers: each sets its own, as in render.ts.
                 if pl.clip_width > 0.0 && pl.clip_height > 0.0 {
                     let mut body = Vec::new();
-                    self.render_comp(&mut body, world, layers, inner, alpha);
+                    self.render_comp(&mut body, world, layers, inner, alpha, path);
                     out.push(Node::Clip(sc::Clip { transform: world, contours: vec![rect_path(pl.clip_width as f64 / 2.0, pl.clip_height as f64 / 2.0, pl.clip_width as f64, pl.clip_height as f64, 0.0, 2)], body }));
                 } else {
-                    self.render_comp(out, world, layers, inner, alpha);
+                    self.render_comp(out, world, layers, inner, alpha, path);
                 }
             }
             _ => {}

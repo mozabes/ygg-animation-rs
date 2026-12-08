@@ -129,6 +129,8 @@ await player.finished();                                // resolves when the GPU
 player.free();
 ```
 
+**Slot layers** (places for the host's own content) play with the slots empty. `Scene::slots` lists each one's path, size, transform and opacity, and its `Node::Slot` marks where it sits in the stack, for a host that fills them. No backend here does yet.
+
 **Limits.** WebGPU only, with no fallback: where `navigator.gpu` is missing, use the TypeScript player. Same gaps as the native runtime (no text layers, no live expressions). Only tried in Chromium 158 on Linux with an AMD GPU; Safari, Firefox and mobile are untested. On Linux, Chromium may need `--enable-unsafe-webgpu --enable-features=Vulkan`.
 
 **Check it** with `node scripts/web-check.mjs golden` (headless Chromium: 95 of 99 golden frames, the same four as native) or `node scripts/web-check.mjs bench <dir>`.
