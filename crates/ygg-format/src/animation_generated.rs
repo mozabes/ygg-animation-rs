@@ -1580,14 +1580,15 @@ impl ::flatbuffers::SimpleToVerifyInSlice for ExpressionLanguage {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_FEATURE: u8 = 1;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_FEATURE: u8 = 4;
+pub const ENUM_MAX_FEATURE: u8 = 5;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_FEATURE: [Feature; 4] = [
+pub const ENUM_VALUES_FEATURE: [Feature; 5] = [
   Feature::Expressions,
   Feature::Text,
   Feature::Effects,
   Feature::Shaping,
+  Feature::Slots,
 ];
 
 /// Something a file needs that a reader may not have. A reader that lacks a feature the file lists must
@@ -1602,14 +1603,17 @@ impl Feature {
   pub const Effects: Self = Self(3);
   /// Zig zag, offset path, pucker & bloat, twist, merge paths, mask feather, box text, text on a path.
   pub const Shaping: Self = Self(4);
+  /// Slot layers.
+  pub const Slots: Self = Self(5);
 
   pub const ENUM_MIN: u8 = 1;
-  pub const ENUM_MAX: u8 = 4;
+  pub const ENUM_MAX: u8 = 5;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::Expressions,
     Self::Text,
     Self::Effects,
     Self::Shaping,
+    Self::Slots,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -1618,6 +1622,7 @@ impl Feature {
       Self::Text => Some("Text"),
       Self::Effects => Some("Effects"),
       Self::Shaping => Some("Shaping"),
+      Self::Slots => Some("Slots"),
       _ => None,
     }
   }
@@ -3196,10 +3201,10 @@ impl ShapeItemT {
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_LAYER_CONTENT: u8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_LAYER_CONTENT: u8 = 6;
+pub const ENUM_MAX_LAYER_CONTENT: u8 = 7;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_LAYER_CONTENT: [LayerContent; 7] = [
+pub const ENUM_VALUES_LAYER_CONTENT: [LayerContent; 8] = [
   LayerContent::NONE,
   LayerContent::ShapeLayer,
   LayerContent::SolidLayer,
@@ -3207,6 +3212,7 @@ pub const ENUM_VALUES_LAYER_CONTENT: [LayerContent; 7] = [
   LayerContent::PrecompLayer,
   LayerContent::TextLayer,
   LayerContent::NullLayer,
+  LayerContent::SlotLayer,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -3221,9 +3227,10 @@ impl LayerContent {
   pub const PrecompLayer: Self = Self(4);
   pub const TextLayer: Self = Self(5);
   pub const NullLayer: Self = Self(6);
+  pub const SlotLayer: Self = Self(7);
 
   pub const ENUM_MIN: u8 = 0;
-  pub const ENUM_MAX: u8 = 6;
+  pub const ENUM_MAX: u8 = 7;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::NONE,
     Self::ShapeLayer,
@@ -3232,6 +3239,7 @@ impl LayerContent {
     Self::PrecompLayer,
     Self::TextLayer,
     Self::NullLayer,
+    Self::SlotLayer,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -3243,6 +3251,7 @@ impl LayerContent {
       Self::PrecompLayer => Some("PrecompLayer"),
       Self::TextLayer => Some("TextLayer"),
       Self::NullLayer => Some("NullLayer"),
+      Self::SlotLayer => Some("SlotLayer"),
       _ => None,
     }
   }
@@ -3310,6 +3319,7 @@ pub enum LayerContentT {
   PrecompLayer(alloc::boxed::Box<PrecompLayerT>),
   TextLayer(alloc::boxed::Box<TextLayerT>),
   NullLayer(alloc::boxed::Box<NullLayerT>),
+  SlotLayer(alloc::boxed::Box<SlotLayerT>),
 }
 impl Default for LayerContentT {
   fn default() -> Self {
@@ -3326,6 +3336,7 @@ impl LayerContentT {
       Self::PrecompLayer(_) => LayerContent::PrecompLayer,
       Self::TextLayer(_) => LayerContent::TextLayer,
       Self::NullLayer(_) => LayerContent::NullLayer,
+      Self::SlotLayer(_) => LayerContent::SlotLayer,
     }
   }
   pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(&self, fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>) -> Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>> {
@@ -3337,6 +3348,7 @@ impl LayerContentT {
       Self::PrecompLayer(v) => Some(v.pack(fbb).as_union_value()),
       Self::TextLayer(v) => Some(v.pack(fbb).as_union_value()),
       Self::NullLayer(v) => Some(v.pack(fbb).as_union_value()),
+      Self::SlotLayer(v) => Some(v.pack(fbb).as_union_value()),
     }
   }
   /// If the union variant matches, return the owned ShapeLayerT, setting the union to NONE.
@@ -3464,6 +3476,27 @@ impl LayerContentT {
   /// If the union variant matches, return a mutable reference to the NullLayerT.
   pub fn as_null_layer_mut(&mut self) -> Option<&mut NullLayerT> {
     if let Self::NullLayer(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned SlotLayerT, setting the union to NONE.
+  pub fn take_slot_layer(&mut self) -> Option<alloc::boxed::Box<SlotLayerT>> {
+    if let Self::SlotLayer(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::SlotLayer(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the SlotLayerT.
+  pub fn as_slot_layer(&self) -> Option<&SlotLayerT> {
+    if let Self::SlotLayer(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the SlotLayerT.
+  pub fn as_slot_layer_mut(&mut self) -> Option<&mut SlotLayerT> {
+    if let Self::SlotLayer(v) = self { Some(v.as_mut()) } else { None }
   }
 }
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
@@ -18553,6 +18586,158 @@ impl NullLayerT {
     })
   }
 }
+pub enum SlotLayerOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// A place in the layer stack for content the app supplies: a box from (0, 0) to (width, height) in layer
+/// space. The layers below and above it are drawn on separate surfaces. A slot nothing fills draws nothing.
+/// The app addresses it by the layer's `id`, or its `name` when that is empty. It has no masks, matte or
+/// blend mode, cannot be a matte source, and belongs to the root composition.
+pub struct SlotLayer<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for SlotLayer<'a> {
+  type Inner = SlotLayer<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> SlotLayer<'a> {
+  pub const VT_WIDTH: ::flatbuffers::VOffsetT = 4;
+  pub const VT_HEIGHT: ::flatbuffers::VOffsetT = 6;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    SlotLayer { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args SlotLayerArgs
+  ) -> ::flatbuffers::WIPOffset<SlotLayer<'bldr>> {
+    let mut builder = SlotLayerBuilder::new(_fbb);
+    builder.add_height(args.height);
+    builder.add_width(args.width);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> SlotLayerT {
+    let width = self.width();
+    let height = self.height();
+    SlotLayerT {
+      width,
+      height,
+    }
+  }
+
+  #[inline]
+  pub fn width(&self) -> f32 {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<f32>(SlotLayer::VT_WIDTH, Some(0.0)).unwrap()}
+  }
+  #[inline]
+  pub fn height(&self) -> f32 {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<f32>(SlotLayer::VT_HEIGHT, Some(0.0)).unwrap()}
+  }
+}
+
+impl ::flatbuffers::Verifiable for SlotLayer<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_field::<f32>("width", Self::VT_WIDTH, false)?
+     .visit_field::<f32>("height", Self::VT_HEIGHT, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct SlotLayerArgs {
+    pub width: f32,
+    pub height: f32,
+}
+impl<'a> Default for SlotLayerArgs {
+  #[inline]
+  fn default() -> Self {
+    SlotLayerArgs {
+      width: 0.0,
+      height: 0.0,
+    }
+  }
+}
+
+pub struct SlotLayerBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> SlotLayerBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_width(&mut self, width: f32) {
+    self.fbb_.push_slot::<f32>(SlotLayer::VT_WIDTH, width, 0.0);
+  }
+  #[inline]
+  pub fn add_height(&mut self, height: f32) {
+    self.fbb_.push_slot::<f32>(SlotLayer::VT_HEIGHT, height, 0.0);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> SlotLayerBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    SlotLayerBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<SlotLayer<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for SlotLayer<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("SlotLayer");
+      ds.field("width", &self.width());
+      ds.field("height", &self.height());
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlotLayerT {
+  pub width: f32,
+  pub height: f32,
+}
+impl Default for SlotLayerT {
+  fn default() -> Self {
+    Self {
+      width: 0.0,
+      height: 0.0,
+    }
+  }
+}
+impl SlotLayerT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<SlotLayer<'b>> {
+    let width = self.width;
+    let height = self.height;
+    SlotLayer::create(_fbb, &SlotLayerArgs{
+      width,
+      height,
+    })
+  }
+}
 pub enum LayerOffset {}
 #[derive(Copy, Clone, PartialEq)]
 
@@ -18656,6 +18841,11 @@ impl<'a> Layer<'a> {
       LayerContent::NullLayer => LayerContentT::NullLayer(alloc::boxed::Box::new(
         self.content_as_null_layer()
             .expect("Invalid union table, expected `LayerContent::NullLayer`.")
+            .unpack()
+      )),
+      LayerContent::SlotLayer => LayerContentT::SlotLayer(alloc::boxed::Box::new(
+        self.content_as_slot_layer()
+            .expect("Invalid union table, expected `LayerContent::SlotLayer`.")
             .unpack()
       )),
       _ => LayerContentT::NONE,
@@ -18963,6 +19153,21 @@ impl<'a> Layer<'a> {
     }
   }
 
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn content_as_slot_layer(&self) -> Option<SlotLayer<'a>> {
+    if self.content_type() == LayerContent::SlotLayer {
+      self.content().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { SlotLayer::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
 }
 
 impl ::flatbuffers::Verifiable for Layer<'_> {
@@ -18979,6 +19184,7 @@ impl ::flatbuffers::Verifiable for Layer<'_> {
           LayerContent::PrecompLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<PrecompLayer>>("LayerContent::PrecompLayer", pos),
           LayerContent::TextLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<TextLayer>>("LayerContent::TextLayer", pos),
           LayerContent::NullLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<NullLayer>>("LayerContent::NullLayer", pos),
+          LayerContent::SlotLayer => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<SlotLayer>>("LayerContent::SlotLayer", pos),
           _ => Ok(()),
         }
      })?
@@ -19203,6 +19409,13 @@ impl ::core::fmt::Debug for Layer<'_> {
         },
         LayerContent::NullLayer => {
           if let Some(x) = self.content_as_null_layer() {
+            ds.field("content", &x)
+          } else {
+            ds.field("content", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        LayerContent::SlotLayer => {
+          if let Some(x) = self.content_as_slot_layer() {
             ds.field("content", &x)
           } else {
             ds.field("content", &"InvalidFlatbuffer: Union discriminant does not match value.")
