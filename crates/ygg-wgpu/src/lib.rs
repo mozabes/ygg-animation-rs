@@ -10,6 +10,8 @@
 //!   resolve + stencil) that are composited by fullscreen passes; the 16 blend modes are
 //!   computed in the shader against a copy of the backdrop.
 //!
+//! GPU slot layers are drawn by the host, through [`Renderer::set_slot_painter`].
+//!
 //! One WGSL shader set serves native Vulkan / Metal / DX12 and browser WebGPU.
 //! Not supported yet: negative mask expansion (shrinking a mask), and images other than the
 //! PNGs the CPU backend decodes.
@@ -22,6 +24,27 @@ use tiny_skia as sk;
 use wgpu::util::DeviceExt;
 use ygg_scene::*;
 use ygg_software::Images;
+
+/// The format of the texture a slot painter draws into.
+pub const SLOT_FORMAT: wgpu::TextureFormat = FORMAT;
+
+/// What a slot painter gets for one GPU slot of the frame being drawn.
+pub struct SlotDraw<'a> {
+    pub slot: &'a Slot,
+    pub device: &'a wgpu::Device,
+    /// Writes to a buffer all land before the frame's commands run: keep a buffer for each `slot.path`.
+    pub queue: &'a wgpu::Queue,
+    /// Record into this; the renderer submits it with the rest of the frame.
+    pub encoder: &'a mut wgpu::CommandEncoder,
+    /// A transparent [`SLOT_FORMAT`] texture the size of the picture, taking premultiplied alpha. What is
+    /// drawn here is composited with the layer's opacity, inside whatever clips and groups surround the slot.
+    pub target: &'a wgpu::TextureView,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Draws the GPU slots of a frame (see [`SlotDraw`]).
+pub type SlotPainter = Box<dyn FnMut(SlotDraw<'_>) + Send>;
 
 const SAMPLES: u32 = 4;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
@@ -92,6 +115,7 @@ pub struct Renderer {
     nearest: wgpu::Sampler,
     pictures: HashMap<(usize, u32), (wgpu::Texture, wgpu::TextureView)>,
     presenters: HashMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
+    painter: Option<SlotPainter>,
 }
 
 fn premul_blend() -> wgpu::BlendState {
@@ -143,6 +167,11 @@ impl Renderer {
 
     pub fn queue(&self) -> &wgpu::Queue {
         &self.queue
+    }
+
+    /// Say how GPU slots are drawn (`None`: they stay empty). Element slots are never drawn here.
+    pub fn set_slot_painter(&mut self, painter: Option<SlotPainter>) {
+        self.painter = painter;
     }
 
     /// Draw a frame into `view` (a surface's current texture, of the scene's size and `format`)
@@ -197,7 +226,7 @@ impl Renderer {
         let ramp_view = ramp.create_view(&Default::default());
         let mk = |f| device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: f, min_filter: f, ..Default::default() });
         let (linear, nearest) = (mk(wgpu::FilterMode::Linear), mk(wgpu::FilterMode::Nearest));
-        Renderer { device, queue, adapter_name, pipes, size: (0, 0), layers: Vec::new(), free: Vec::new(), scratch: None, ramp, ramp_view, ramp_rows: 0, ramps: HashMap::new(), ramp_data: Vec::new(), linear, nearest, pictures: HashMap::new(), presenters: HashMap::new() }
+        Renderer { device, queue, adapter_name, pipes, size: (0, 0), layers: Vec::new(), free: Vec::new(), scratch: None, ramp, ramp_view, ramp_rows: 0, ramps: HashMap::new(), ramp_data: Vec::new(), linear, nearest, pictures: HashMap::new(), presenters: HashMap::new(), painter: None }
     }
 
     fn resize(&mut self, w: u32, h: u32) {
@@ -351,7 +380,18 @@ impl Renderer {
                     self.flush(enc, target, &mut batch);
                     self.isolated(enc, target, iso, images);
                 }
-                Node::Slot(_) => {} // the host's to fill
+                Node::Slot(slot) => {
+                    if slot.kind != SlotKind::Gpu || self.painter.is_none() {
+                        continue; // the host's UI, or nothing to draw it with
+                    }
+                    self.flush(enc, target, &mut batch);
+                    let child = self.alloc(enc);
+                    if let Some(paint) = self.painter.as_mut() {
+                        paint(SlotDraw { slot, device: &self.device, queue: &self.queue, encoder: enc, target: &self.layers[child].resolve_view, width: self.size.0, height: self.size.1 });
+                    }
+                    self.composite(enc, target, child, slot.opacity, Blend::Normal);
+                    self.release(child);
+                }
             }
         }
         self.flush(enc, target, &mut batch);

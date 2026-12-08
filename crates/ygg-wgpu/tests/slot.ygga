@@ -1,0 +1,9 @@
+{
+  "name": "gpu slot", "width": 100, "height": 100, "outPoint": 30,
+  "layers": [
+    { "type": "solid", "width": 100, "height": 20, "color": "#0000ff", "position": [0, 80] },
+    { "type": "precomp", "name": "deck", "refId": "deck", "opacity": 50, "clipWidth": 50, "clipHeight": 100 },
+    { "type": "solid", "width": 100, "height": 100, "color": "#000000" }
+  ],
+  "precomps": [{ "id": "deck", "layers": [{ "type": "slot", "kind": "gpu", "name": "glow", "width": 10, "height": 10 }] }]
+}

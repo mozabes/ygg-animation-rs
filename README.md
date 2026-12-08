@@ -129,7 +129,7 @@ await player.finished();                                // resolves when the GPU
 player.free();
 ```
 
-**Slot layers** (places for the host's own content) play with the slots empty. `Scene::slots` lists each one's path, size, transform and opacity, and its `Node::Slot` marks where it sits in the stack, for a host that fills them. No backend here does yet.
+**Slot layers** (places for the host's own content) play with the slots empty. `Scene::slots` lists each one's path, size, transform and opacity, and its `Node::Slot` marks where it sits in the stack. In `ygg-wgpu`, `set_slot_painter` lets a host draw GPU slots, composited in place; element slots stay empty, and the CPU backend and browser build draw neither.
 
 **Limits.** WebGPU only, with no fallback: where `navigator.gpu` is missing, use the TypeScript player. Same gaps as the native runtime (no text layers, no live expressions). Only tried in Chromium 158 on Linux with an AMD GPU; Safari, Firefox and mobile are untested. On Linux, Chromium may need `--enable-unsafe-webgpu --enable-features=Vulkan`.
 

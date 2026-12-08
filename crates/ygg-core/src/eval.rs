@@ -177,6 +177,8 @@ impl<'a> Eval<'a> {
             if !forced && opacity > 0.0 {
                 let name = slot_key(layer).to_string();
                 out.push(Node::Slot(sc::Slot {
+                    kind: if slot.kind == SlotKind::Gpu { sc::SlotKind::Gpu } else { sc::SlotKind::Element },
+                    time: frame / self.anim.frame_rate as f64,
                     path: format!("{}{name}", comp.path),
                     name,
                     width: slot.width as f64,

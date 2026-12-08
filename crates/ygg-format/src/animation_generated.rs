@@ -3199,6 +3199,93 @@ impl ShapeItemT {
   }
 }
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MIN_SLOT_KIND: i8 = 0;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MAX_SLOT_KIND: i8 = 1;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+#[allow(non_camel_case_types)]
+pub const ENUM_VALUES_SLOT_KIND: [SlotKind; 2] = [
+  SlotKind::Element,
+  SlotKind::Gpu,
+];
+
+/// What the app puts in a slot.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[repr(transparent)]
+pub struct SlotKind(pub i8);
+#[allow(non_upper_case_globals)]
+impl SlotKind {
+  /// Its own UI (DOM elements), in the box.
+  pub const Element: Self = Self(0);
+  /// WebGPU drawing, on a surface over the whole picture: the box places it but does not clip it.
+  pub const Gpu: Self = Self(1);
+
+  pub const ENUM_MIN: i8 = 0;
+  pub const ENUM_MAX: i8 = 1;
+  pub const ENUM_VALUES: &'static [Self] = &[
+    Self::Element,
+    Self::Gpu,
+  ];
+  /// Returns the variant's name or "" if unknown.
+  pub fn variant_name(self) -> Option<&'static str> {
+    match self {
+      Self::Element => Some("Element"),
+      Self::Gpu => Some("Gpu"),
+      _ => None,
+    }
+  }
+}
+impl ::core::fmt::Debug for SlotKind {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+    if let Some(name) = self.variant_name() {
+      f.write_str(name)
+    } else {
+      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
+    }
+  }
+}
+impl<'a> ::flatbuffers::Follow<'a> for SlotKind {
+  type Inner = Self;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    let b = unsafe { ::flatbuffers::read_scalar_at::<i8>(buf, loc) };
+    Self(b)
+  }
+}
+
+impl ::flatbuffers::Push for SlotKind {
+    type Output = SlotKind;
+    #[inline]
+    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
+        unsafe { ::flatbuffers::emplace_scalar::<i8>(dst, self.0) };
+    }
+}
+
+impl ::flatbuffers::EndianScalar for SlotKind {
+  type Scalar = i8;
+  #[inline]
+  fn to_little_endian(self) -> i8 {
+    self.0.to_le()
+  }
+  #[inline]
+  #[allow(clippy::wrong_self_convention)]
+  fn from_little_endian(v: i8) -> Self {
+    let b = i8::from_le(v);
+    Self(b)
+  }
+}
+
+impl<'a> ::flatbuffers::Verifiable for SlotKind {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    i8::run_verifier(v, pos)
+  }
+}
+
+impl ::flatbuffers::SimpleToVerifyInSlice for SlotKind {}
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_LAYER_CONTENT: u8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MAX_LAYER_CONTENT: u8 = 7;
@@ -18609,6 +18696,7 @@ impl<'a> ::flatbuffers::Follow<'a> for SlotLayer<'a> {
 impl<'a> SlotLayer<'a> {
   pub const VT_WIDTH: ::flatbuffers::VOffsetT = 4;
   pub const VT_HEIGHT: ::flatbuffers::VOffsetT = 6;
+  pub const VT_KIND: ::flatbuffers::VOffsetT = 8;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -18622,15 +18710,18 @@ impl<'a> SlotLayer<'a> {
     let mut builder = SlotLayerBuilder::new(_fbb);
     builder.add_height(args.height);
     builder.add_width(args.width);
+    builder.add_kind(args.kind);
     builder.finish()
   }
 
   pub fn unpack(&self) -> SlotLayerT {
     let width = self.width();
     let height = self.height();
+    let kind = self.kind();
     SlotLayerT {
       width,
       height,
+      kind,
     }
   }
 
@@ -18648,6 +18739,13 @@ impl<'a> SlotLayer<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<f32>(SlotLayer::VT_HEIGHT, Some(0.0)).unwrap()}
   }
+  #[inline]
+  pub fn kind(&self) -> SlotKind {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<SlotKind>(SlotLayer::VT_KIND, Some(SlotKind::Element)).unwrap()}
+  }
 }
 
 impl ::flatbuffers::Verifiable for SlotLayer<'_> {
@@ -18658,6 +18756,7 @@ impl ::flatbuffers::Verifiable for SlotLayer<'_> {
     v.visit_table(pos)?
      .visit_field::<f32>("width", Self::VT_WIDTH, false)?
      .visit_field::<f32>("height", Self::VT_HEIGHT, false)?
+     .visit_field::<SlotKind>("kind", Self::VT_KIND, false)?
      .finish();
     Ok(())
   }
@@ -18665,6 +18764,7 @@ impl ::flatbuffers::Verifiable for SlotLayer<'_> {
 pub struct SlotLayerArgs {
     pub width: f32,
     pub height: f32,
+    pub kind: SlotKind,
 }
 impl<'a> Default for SlotLayerArgs {
   #[inline]
@@ -18672,6 +18772,7 @@ impl<'a> Default for SlotLayerArgs {
     SlotLayerArgs {
       width: 0.0,
       height: 0.0,
+      kind: SlotKind::Element,
     }
   }
 }
@@ -18688,6 +18789,10 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> SlotLayerBuilder<'a, 'b, A> {
   #[inline]
   pub fn add_height(&mut self, height: f32) {
     self.fbb_.push_slot::<f32>(SlotLayer::VT_HEIGHT, height, 0.0);
+  }
+  #[inline]
+  pub fn add_kind(&mut self, kind: SlotKind) {
+    self.fbb_.push_slot::<SlotKind>(SlotLayer::VT_KIND, kind, SlotKind::Element);
   }
   #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> SlotLayerBuilder<'a, 'b, A> {
@@ -18709,6 +18814,7 @@ impl ::core::fmt::Debug for SlotLayer<'_> {
     let mut ds = f.debug_struct("SlotLayer");
       ds.field("width", &self.width());
       ds.field("height", &self.height());
+      ds.field("kind", &self.kind());
       ds.finish()
   }
 }
@@ -18717,12 +18823,14 @@ impl ::core::fmt::Debug for SlotLayer<'_> {
 pub struct SlotLayerT {
   pub width: f32,
   pub height: f32,
+  pub kind: SlotKind,
 }
 impl Default for SlotLayerT {
   fn default() -> Self {
     Self {
       width: 0.0,
       height: 0.0,
+      kind: SlotKind::Element,
     }
   }
 }
@@ -18733,9 +18841,11 @@ impl SlotLayerT {
   ) -> ::flatbuffers::WIPOffset<SlotLayer<'b>> {
     let width = self.width;
     let height = self.height;
+    let kind = self.kind;
     SlotLayer::create(_fbb, &SlotLayerArgs{
       width,
       height,
+      kind,
     })
   }
 }

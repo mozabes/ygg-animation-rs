@@ -13,7 +13,7 @@
 //! * [`Node::Isolated`]: draw `body` into a surface of its own, apply masks, then the matte, then
 //!   composite the result once with `opacity` and `blend`.
 //! * [`Node::Slot`]: where a slot layer sits in the stack, for a host that puts its own content there.
-//!   The backends draw nothing for it.
+//!   The backends draw nothing for it unless a host does (ygg-wgpu's slot painter, for GPU slots).
 
 mod affine;
 pub use affine::Affine;
@@ -175,10 +175,23 @@ pub struct Isolated {
     pub matte: Option<Matte>,
 }
 
+/// What a host puts in a slot.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SlotKind {
+    /// Its own UI, in the box.
+    #[default]
+    Element,
+    /// Its own GPU drawing, over the whole picture: the box places it but does not clip it.
+    Gpu,
+}
+
 /// A slot layer's box, `0 0 width height` in local space. The nodes around it (clips, isolated
 /// groups) apply to what the host puts there, as they would to anything drawn at this point.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Slot {
+    pub kind: SlotKind,
+    /// The time of the composition the slot is in, in seconds.
+    pub time: f64,
     /// The layer's `id`, or its `name` when that is empty.
     pub name: String,
     /// `name`, prefixed by the precomp layers it is inside ("left/card").
@@ -197,6 +210,20 @@ pub enum Node {
     Clip(Clip),
     Isolated(Isolated),
     Slot(Slot),
+}
+
+impl Slot {
+    /// Layer space to clip space for a target of `width` x `height` pixels, as a column-major 4x4:
+    /// `matrix * vec4(x, y, 0, 1)`, so `(0, 0)` to `(self.width, self.height)` is the box.
+    pub fn clip_matrix(&self, width: u32, height: u32) -> [f32; 16] {
+        let (m, w, h) = (&self.transform, width as f64, height as f64);
+        [
+            (2.0 * m.a / w) as f32, (-2.0 * m.b / h) as f32, 0.0, 0.0,
+            (2.0 * m.c / w) as f32, (-2.0 * m.d / h) as f32, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            (2.0 * m.e / w - 1.0) as f32, (1.0 - 2.0 * m.f / h) as f32, 0.0, 1.0,
+        ]
+    }
 }
 
 impl Scene {
