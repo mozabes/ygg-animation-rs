@@ -20227,6 +20227,7 @@ impl<'a> Layer<'a> {
   pub const VT_EFFECTS: ::flatbuffers::VOffsetT = 42;
   pub const VT_EXPRESSIONS: ::flatbuffers::VOffsetT = 44;
   pub const VT_THREE_D: ::flatbuffers::VOffsetT = 46;
+  pub const VT_CACHE: ::flatbuffers::VOffsetT = 48;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -20253,6 +20254,7 @@ impl<'a> Layer<'a> {
     builder.add_uid(args.uid);
     builder.add_index(args.index);
     if let Some(x) = args.content { builder.add_content(x); }
+    builder.add_cache(args.cache);
     builder.add_three_d(args.three_d);
     builder.add_auto_orient(args.auto_orient);
     builder.add_is_matte_source(args.is_matte_source);
@@ -20340,6 +20342,7 @@ impl<'a> Layer<'a> {
       x.iter().map(|t| t.unpack()).collect()
     });
     let three_d = self.three_d();
+    let cache = self.cache();
     LayerT {
       content,
       index,
@@ -20362,6 +20365,7 @@ impl<'a> Layer<'a> {
       effects,
       expressions,
       three_d,
+      cache,
     }
   }
 
@@ -20531,6 +20535,15 @@ impl<'a> Layer<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<bool>(Layer::VT_THREE_D, Some(false)).unwrap()}
   }
+  /// Draw once and reuse the picture while it holds still (written by `ygga optimize`). A hint: players
+  /// may ignore it, and do while the layer's content is overridden, animated or matted.
+  #[inline]
+  pub fn cache(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(Layer::VT_CACHE, Some(false)).unwrap()}
+  }
   #[inline]
   #[allow(non_snake_case)]
   pub fn content_as_shape_layer(&self) -> Option<ShapeLayer<'a>> {
@@ -20692,6 +20705,7 @@ impl ::flatbuffers::Verifiable for Layer<'_> {
      .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<Effect>>>>("effects", Self::VT_EFFECTS, false)?
      .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<Expression>>>>("expressions", Self::VT_EXPRESSIONS, false)?
      .visit_field::<bool>("three_d", Self::VT_THREE_D, false)?
+     .visit_field::<bool>("cache", Self::VT_CACHE, false)?
      .finish();
     Ok(())
   }
@@ -20719,6 +20733,7 @@ pub struct LayerArgs<'a> {
     pub effects: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Effect<'a>>>>>,
     pub expressions: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Expression<'a>>>>>,
     pub three_d: bool,
+    pub cache: bool,
 }
 impl<'a> Default for LayerArgs<'a> {
   #[inline]
@@ -20746,6 +20761,7 @@ impl<'a> Default for LayerArgs<'a> {
       effects: None,
       expressions: None,
       three_d: false,
+      cache: false,
     }
   }
 }
@@ -20842,6 +20858,10 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> LayerBuilder<'a, 'b, A> {
   #[inline]
   pub fn add_three_d(&mut self, three_d: bool) {
     self.fbb_.push_slot::<bool>(Layer::VT_THREE_D, three_d, false);
+  }
+  #[inline]
+  pub fn add_cache(&mut self, cache: bool) {
+    self.fbb_.push_slot::<bool>(Layer::VT_CACHE, cache, false);
   }
   #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> LayerBuilder<'a, 'b, A> {
@@ -20944,6 +20964,7 @@ impl ::core::fmt::Debug for Layer<'_> {
       ds.field("effects", &self.effects());
       ds.field("expressions", &self.expressions());
       ds.field("three_d", &self.three_d());
+      ds.field("cache", &self.cache());
       ds.finish()
   }
 }
@@ -20971,6 +20992,7 @@ pub struct LayerT {
   pub effects: Option<alloc::vec::Vec<EffectT>>,
   pub expressions: Option<alloc::vec::Vec<ExpressionT>>,
   pub three_d: bool,
+  pub cache: bool,
 }
 impl Default for LayerT {
   fn default() -> Self {
@@ -20996,6 +21018,7 @@ impl Default for LayerT {
       effects: None,
       expressions: None,
       three_d: false,
+      cache: false,
     }
   }
 }
@@ -21038,6 +21061,7 @@ impl LayerT {
       let w: alloc::vec::Vec<_> = x.iter().map(|t| t.pack(_fbb)).collect();_fbb.create_vector(&w)
     });
     let three_d = self.three_d;
+    let cache = self.cache;
     Layer::create(_fbb, &LayerArgs{
       content_type,
       content,
@@ -21061,6 +21085,7 @@ impl LayerT {
       effects,
       expressions,
       three_d,
+      cache,
     })
   }
 }
