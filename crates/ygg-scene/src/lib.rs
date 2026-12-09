@@ -170,12 +170,77 @@ pub struct Matte {
     pub source: Vec<Node>,
 }
 
+/// Move `nodes` by `dx`, `dy` device pixels, for drawing them onto a surface bigger than the picture (a
+/// filtered layer, whose blur takes in what lies just outside). False, with nothing changed, if they hold a
+/// 3D plane or a slot, which are placed by projective matrices and are drawn in place.
+pub fn translate(nodes: &mut [Node], dx: f64, dy: f64) -> bool {
+    fn movable(nodes: &[Node]) -> bool {
+        nodes.iter().all(|n| match n {
+            Node::Draw(_) => true,
+            Node::Clip(c) => movable(&c.body),
+            Node::Isolated(i) => movable(&i.body) && i.matte.as_ref().is_none_or(|m| movable(&m.source)),
+            Node::Slot(_) | Node::Plane(_) => false,
+        })
+    }
+    fn shift(m: &mut Affine, dx: f64, dy: f64) {
+        m.e += dx;
+        m.f += dy;
+    }
+    fn apply(nodes: &mut [Node], dx: f64, dy: f64) {
+        for n in nodes {
+            match n {
+                Node::Draw(d) => shift(&mut d.transform, dx, dy),
+                Node::Clip(c) => {
+                    shift(&mut c.transform, dx, dy);
+                    apply(&mut c.body, dx, dy);
+                }
+                Node::Isolated(i) => {
+                    apply(&mut i.body, dx, dy);
+                    for m in &mut i.masks {
+                        shift(&mut m.transform, dx, dy);
+                    }
+                    if let Some(m) = &mut i.matte {
+                        apply(&mut m.source, dx, dy);
+                    }
+                }
+                Node::Slot(_) | Node::Plane(_) => {}
+            }
+        }
+    }
+    if !movable(nodes) {
+        return false;
+    }
+    apply(nodes, dx, dy);
+    true
+}
+
+impl Filter {
+    /// How far the filter can spread pixels (src/player/filters.ts `filterReach`).
+    pub fn reach(&self) -> f32 {
+        match *self {
+            Filter::Blur { sx, sy } => 3.0 * sx.max(sy),
+            Filter::Shadow { sigma, dx, dy, .. } => 3.0 * sigma + dx.hypot(dy),
+        }
+    }
+}
+
+/// A layer filter in device pixels, applied after the masks and before the matte (src/player/filters.ts).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Filter {
+    /// Gaussian blur, sigma per axis.
+    Blur { sx: f32, sy: f32 },
+    /// The layer's alpha blurred by `sigma`, in `rgba` (straight colour; alpha holds the opacity), moved by
+    /// `dx`, `dy` and drawn under the layer.
+    Shadow { rgba: [f32; 4], sigma: f32, dx: f32, dy: f32 },
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Isolated {
     pub opacity: f32,
     pub blend: Blend,
     pub body: Vec<Node>,
     pub masks: Vec<Mask>,
+    pub filters: Vec<Filter>,
     pub matte: Option<Matte>,
 }
 

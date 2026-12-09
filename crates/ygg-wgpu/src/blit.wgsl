@@ -7,6 +7,8 @@ struct Params {
     luma: f32,      // 0 none, 1 luminance
     invert: f32,    // 1 inverts the result
     mode: f32,      // blend mode index (fs_blend)
+    offset: vec2<f32>, // read src this many pixels right of and below the target pixel (a grown layer)
+    pad: vec2<f32>,
 };
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var samp: sampler;
@@ -28,7 +30,11 @@ fn vs(@builtin(vertex_index) i: u32) -> VsOut {
     return o;
 }
 
-fn fetch(uv: vec2<f32>) -> vec4<f32> {
+fn fetch(in: VsOut) -> vec4<f32> {
+    var uv = in.uv;
+    if (params.offset.x != 0.0 || params.offset.y != 0.0) {
+        uv = (in.pos.xy + params.offset) / vec2<f32>(textureDimensions(src));
+    }
     var c = textureSampleLevel(src, samp, uv, 0.0);
     if (params.luma > 0.5) {
         var rgb = vec3<f32>(0.0);
@@ -44,7 +50,7 @@ fn fetch(uv: vec2<f32>) -> vec4<f32> {
 
 @fragment
 fn fs_plain(in: VsOut) -> @location(0) vec4<f32> {
-    return fetch(in.uv);
+    return fetch(in);
 }
 
 fn lum(c: vec3<f32>) -> f32 { return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; }
@@ -114,7 +120,7 @@ fn blend_fn(mode: i32, cb: vec3<f32>, cs: vec3<f32>) -> vec3<f32> {
 
 @fragment
 fn fs_blend(in: VsOut) -> @location(0) vec4<f32> {
-    let s = fetch(in.uv);
+    let s = fetch(in);
     let b = textureSampleLevel(backdrop, samp, in.uv, 0.0);
     var cs = vec3<f32>(0.0);
     if (s.a > 0.0) { cs = s.rgb / s.a; }

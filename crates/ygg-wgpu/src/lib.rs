@@ -9,6 +9,8 @@
 //! * Isolated layers, clips, mattes and blend modes render to offscreen layers (MSAA colour +
 //!   resolve + stencil) that are composited by fullscreen passes; the 16 blend modes are
 //!   computed in the shader against a copy of the backdrop.
+//! * Filters (blur, drop shadow) run on a layer grown by their reach: a separable Gaussian per axis
+//!   (`blur.wgsl`), and for a shadow the layer's alpha in one colour, moved, blurred and put under it.
 //!
 //! GPU slot layers are drawn by the host, through [`Renderer::set_slot_painter`].
 //!
@@ -54,6 +56,7 @@ const DRAW_BYTES: u64 = 80;
 const BATCH: usize = 4096;
 
 struct Layer {
+    size: (u32, u32),
     _msaa: wgpu::Texture,
     msaa_view: wgpu::TextureView,
     resolve: wgpu::Texture,
@@ -85,6 +88,8 @@ struct Pipelines {
     image: wgpu::RenderPipeline,
     warp_bgl: wgpu::BindGroupLayout,
     warp: wgpu::RenderPipeline,
+    blur_bgl: wgpu::BindGroupLayout,
+    blur: wgpu::RenderPipeline,
 }
 
 /// A draw reduced to what the GPU needs: triangles for the stencil, a bounding box, a rule and
@@ -184,7 +189,7 @@ impl Renderer {
             let pipeline = self.pipes.presenter(&self.device, format);
             self.presenters.insert(format, pipeline);
         }
-        let params = [1.0f32, 0.0, 0.0, 0.0];
+        let params = [1.0f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
         let ubuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("present"), contents: bytemuck::cast_slice(&params), usage: wgpu::BufferUsages::UNIFORM });
         let src = &self.layers[root].resolve_view;
         let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -259,12 +264,14 @@ impl Renderer {
         let msaa = tex("layer", SAMPLES, FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT);
         let resolve = tex("layer-resolve", 1, FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC);
         let stencil = tex("layer-stencil", SAMPLES, wgpu::TextureFormat::Stencil8, wgpu::TextureUsages::RENDER_ATTACHMENT);
-        Layer { msaa_view: msaa.create_view(&Default::default()), _msaa: msaa, resolve_view: resolve.create_view(&Default::default()), resolve, stencil_view: stencil.create_view(&Default::default()), _stencil: stencil }
+        Layer { size: self.size, msaa_view: msaa.create_view(&Default::default()), _msaa: msaa, resolve_view: resolve.create_view(&Default::default()), resolve, stencil_view: stencil.create_view(&Default::default()), _stencil: stencil }
     }
 
     /// A transparent layer, from the pool.
     fn alloc(&mut self, enc: &mut wgpu::CommandEncoder) -> usize {
-        let i = match self.free.pop() {
+        // Layers come in the picture's size and, for filtered layers, grown sizes (see `isolated`).
+        let found = self.free.iter().rposition(|&i| self.layers[i].size == self.size).map(|k| self.free.remove(k));
+        let i = match found {
             Some(i) => i,
             None => {
                 let l = self.make_layer();
@@ -407,7 +414,29 @@ impl Renderer {
     }
 
     fn isolated(&mut self, enc: &mut wgpu::CommandEncoder, target: usize, iso: &Isolated, images: &Images) {
-        let child = self.alloc(enc);
+        if !iso.filters.is_empty() {
+            // Filters take in what lies just outside the picture: draw on a layer grown by their reach.
+            let pad = iso.filters.iter().map(Filter::reach).sum::<f32>().ceil() as u32;
+            let mut node = Node::Isolated(iso.clone());
+            if pad > 0 && translate(std::slice::from_mut(&mut node), pad as f64, pad as f64) {
+                let Node::Isolated(moved) = node else { unreachable!() };
+                let size = self.size;
+                self.size = (size.0 + 2 * pad, size.1 + 2 * pad);
+                let child = self.layer_alone(enc, &moved, images);
+                self.size = size;
+                self.composite_at(enc, target, child, iso.opacity.clamp(0.0, 1.0), iso.blend, pad as f32);
+                self.release(child);
+                return;
+            }
+        }
+        let child = self.layer_alone(enc, iso, images);
+        self.composite(enc, target, child, iso.opacity.clamp(0.0, 1.0), iso.blend);
+        self.release(child);
+    }
+
+    /// The layer on its own: content, masks, filters, matte (src/player/render.ts `flatten`).
+    fn layer_alone(&mut self, enc: &mut wgpu::CommandEncoder, iso: &Isolated, images: &Images) -> usize {
+        let mut child = self.alloc(enc);
         self.draw_nodes(enc, child, &iso.body, images);
         if !iso.masks.is_empty() {
             let acc = self.alloc(enc);
@@ -438,6 +467,9 @@ impl Renderer {
             self.blit(enc, child, acc, BlitKind::DestIn, 1.0, false, false, 0, None);
             self.release(acc);
         }
+        for f in &iso.filters {
+            child = self.filter(enc, child, f);
+        }
         if let Some(m) = &iso.matte {
             let ml = self.alloc(enc);
             self.draw_nodes(enc, ml, &m.source, images);
@@ -450,8 +482,55 @@ impl Renderer {
             self.blit(enc, child, ml, kind, 1.0, luma, invert, 0, None);
             self.release(ml);
         }
-        self.composite(enc, target, child, iso.opacity.clamp(0.0, 1.0), iso.blend);
-        self.release(child);
+        child
+    }
+
+    /// One filter on `layer`; returns the layer holding the result (`layer` itself is released if replaced).
+    fn filter(&mut self, enc: &mut wgpu::CommandEncoder, layer: usize, f: &Filter) -> usize {
+        match *f {
+            Filter::Blur { sx, sy } => {
+                let mut out = layer;
+                for (dir, sigma) in [([1.0, 0.0], sx), ([0.0, 1.0], sy)] {
+                    if sigma > 0.05 {
+                        let next = self.alloc(enc);
+                        self.blur_pass(enc, next, out, [dir[0], dir[1], sigma, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+                        self.release(out);
+                        out = next;
+                    }
+                }
+                out
+            }
+            Filter::Shadow { rgba, sigma, dx, dy } => {
+                let a = rgba[3];
+                let mut shadow = self.alloc(enc);
+                self.blur_pass(enc, shadow, layer, [0.0, 0.0, 0.0, 1.0, rgba[0] * a, rgba[1] * a, rgba[2] * a, a, dx, dy, 0.0, 0.0]);
+                shadow = self.filter(enc, shadow, &Filter::Blur { sx: sigma, sy: sigma });
+                self.blit(enc, shadow, layer, BlitKind::Normal, 1.0, false, false, 0, None);
+                self.release(layer);
+                shadow
+            }
+        }
+    }
+
+    fn blur_pass(&self, enc: &mut wgpu::CommandEncoder, target: usize, src: usize, params: [f32; 12]) {
+        let ubuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("blur"), contents: bytemuck::cast_slice(&params), usage: wgpu::BufferUsages::UNIFORM });
+        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.pipes.blur_bgl,
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: ubuf.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.layers[src].resolve_view) }],
+        });
+        let l = &self.layers[target];
+        let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("blur"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &l.msaa_view, depth_slice: None, resolve_target: Some(&l.resolve_view), ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(&self.pipes.blur);
+        pass.set_bind_group(0, &bg, &[]);
+        pass.draw(0..3, 0..1);
     }
 
     // ─── Paint and batching ──────────────────────────────────────────────
@@ -624,7 +703,12 @@ impl Renderer {
 
     #[allow(clippy::too_many_arguments)]
     fn blit(&self, enc: &mut wgpu::CommandEncoder, target: usize, src: usize, kind: BlitKind, opacity: f32, luma: bool, invert: bool, mode: u32, backdrop: Option<&wgpu::TextureView>) {
-        let params = [opacity, luma as u32 as f32, invert as u32 as f32, mode as f32];
+        self.blit_at(enc, target, src, kind, opacity, luma, invert, mode, backdrop, 0.0);
+    }
+
+    /// `blit`, reading `src` `offset` pixels right of and below the target pixel (a grown layer's margin).
+    fn blit_at(&self, enc: &mut wgpu::CommandEncoder, target: usize, src: usize, kind: BlitKind, opacity: f32, luma: bool, invert: bool, mode: u32, backdrop: Option<&wgpu::TextureView>, offset: f32) {
+        let params = [opacity, luma as u32 as f32, invert as u32 as f32, mode as f32, offset, offset, 0.0, 0.0];
         let ubuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("blit"), contents: bytemuck::cast_slice(&params), usage: wgpu::BufferUsages::UNIFORM });
         let src_view = &self.layers[src].resolve_view;
         let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -652,10 +736,27 @@ impl Renderer {
     }
 
     /// Composite `src` onto `target` with opacity and a blend mode.
-    fn composite(&self, enc: &mut wgpu::CommandEncoder, target: usize, src: usize, opacity: f32, blend: Blend) {
+    fn composite(&mut self, enc: &mut wgpu::CommandEncoder, target: usize, src: usize, opacity: f32, blend: Blend) {
+        self.composite_at(enc, target, src, opacity, blend, 0.0);
+    }
+
+    fn composite_at(&mut self, enc: &mut wgpu::CommandEncoder, target: usize, src: usize, opacity: f32, blend: Blend, offset: f32) {
         if blend == Blend::Normal {
-            self.blit(enc, target, src, BlitKind::Normal, opacity, false, false, 0, None);
+            self.blit_at(enc, target, src, BlitKind::Normal, opacity, false, false, 0, None, offset);
             return;
+        }
+        if self.scratch.as_ref().is_none_or(|t| (t.width(), t.height()) != self.size) {
+            self.scratch = Some(self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("backdrop"),
+                size: wgpu::Extent3d { width: self.size.0, height: self.size.1, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: FORMAT,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            }));
         }
         let scratch = self.scratch.as_ref().unwrap();
         enc.copy_texture_to_texture(
@@ -664,7 +765,7 @@ impl Renderer {
             wgpu::Extent3d { width: self.size.0, height: self.size.1, depth_or_array_layers: 1 },
         );
         let view = scratch.create_view(&Default::default());
-        self.blit(enc, target, src, BlitKind::Replace, opacity, false, false, blend as u32, Some(&view));
+        self.blit_at(enc, target, src, BlitKind::Replace, opacity, false, false, blend as u32, Some(&view), offset);
     }
 
     /// Draw the part of `src` a plane covers onto `target`, through its perspective matrix.
@@ -799,7 +900,7 @@ impl Pipelines {
         let layout = |bgl: &wgpu::BindGroupLayout| device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(bgl)], immediate_size: 0 });
 
         let fill_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("fill"), entries: &[wgpu::BindGroupLayoutEntry { binding: 0, visibility: wgpu::ShaderStages::VERTEX_FRAGMENT, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: NonZeroU64::new(DRAW_BYTES) }, count: None }, sampler(1), texture(2)] });
-        let blit_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("blit"), entries: &[uniform(0, false, 16), sampler(1), texture(2), texture(3)] });
+        let blit_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("blit"), entries: &[uniform(0, false, 32), sampler(1), texture(2), texture(3)] });
         let image_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("image"), entries: &[uniform(0, false, 16), sampler(1), texture(2)] });
 
         let multisample = wgpu::MultisampleState { count: SAMPLES, mask: !0, alpha_to_coverage_enabled: false };
@@ -896,6 +997,21 @@ impl Pipelines {
             cache: None,
         });
 
-        Pipelines { fill_bgl, stencil_nz, stencil_eo, cover_nz, cover_eo, direct, blit_bgl, blit, image_bgl, image, warp_bgl, warp }
+        let blurm = module("blur", include_str!("blur.wgsl"));
+        let unfiltered = |binding| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }, count: None };
+        let blur_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("blur"), entries: &[uniform(0, false, 48), unfiltered(1)] });
+        let blur_layout = layout(&blur_bgl);
+        let blur = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("blur"),
+            layout: Some(&blur_layout),
+            vertex: wgpu::VertexState { module: &blurm, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+            primitive: prim,
+            depth_stencil: None,
+            multisample,
+            fragment: Some(wgpu::FragmentState { module: &blurm, entry_point: Some("fs"), compilation_options: Default::default(), targets: &[Some(wgpu::ColorTargetState { format: FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL })] }),
+            multiview_mask: None,
+            cache: None,
+        });
+        Pipelines { fill_bgl, stencil_nz, stencil_eo, cover_nz, cover_eo, direct, blit_bgl, blit, image_bgl, image, warp_bgl, warp, blur_bgl, blur }
     }
 }

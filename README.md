@@ -30,7 +30,7 @@ let pixmap = gpu.render(&scene, &images);
 
 ## How it is checked
 
-The TypeScript player is pixel-checked against lottie-web, and its output is stored as golden PNGs, three frames per sample. This runtime draws 35 of the samples (105 frames; the rest need text
+The TypeScript player is pixel-checked against lottie-web, and its output is stored as golden PNGs, three frames per sample. This runtime draws 36 of the samples (108 frames; the rest need text
 or shaping). It draws the same frames from the same `.yggab` files and
 applies the same rule: composite over mid-grey, count the pixels whose worst channel differs by more than
 48/255, fail above 0.3% of the picture.
@@ -39,6 +39,7 @@ applies the same rule: composite over mid-grey, count the pixels whose worst cha
 cargo test --release                  # decode parity with the TS reader (every sample) + both golden tests
 cargo run -p ygg-software --release --example golden     # per-frame report, CPU
 cargo run -p ygg-wgpu --release --example golden         # per-frame report, GPU
+cargo run -p ygg-wgpu --release --example frame -- f.yggab 30 out.png [--cpu]   # one frame to PNG
 cargo run -p ygg-wgpu --release --example bench -- ../ygg-animation/samples/showcase/*.yggab --size 960
 ```
 
@@ -63,9 +64,11 @@ Said plainly, so nobody finds it by surprise:
 - **Text layers draw nothing.** Layout and animators are not ported.
 - **No live expressions.** Bake the file first (`npx ygga --bake file.json` in ygg-animation); a property
   with an expression is evaluated from its keyframes only.
-- **Mask feather, layer effects, merge paths, pucker & bloat, zig zag, offset path and twist** are not
+- **Mask feather, layer effects other than Gaussian blur and drop shadow, merge paths, pucker & bloat, zig zag, offset path and twist** are not
   drawn. The TS player does not draw them either: its converter drops them and reports them, so a `.yggab`
   never contains them (see ygg-animation's `docs/spec-rendering.md`).
+- **Filters on a layer that holds a 3D layer or a slot** take in nothing from outside the picture (a filtered
+  layer is otherwise drawn on a surface grown by the blur's reach, as in the TS player).
 - **3D: a tilted layer is drawn flat on a surface the size of the picture**, so one much larger than the
   picture is softer than in the TS player.
 - **GPU: negative mask expansion** (shrinking a mask) is ignored; growing works. The CPU backend does both.

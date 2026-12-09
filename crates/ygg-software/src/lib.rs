@@ -317,17 +317,38 @@ fn draw(target: &mut sk::Pixmap, d: &Draw, images: &Images, clip: Option<&sk::Ma
 
 /// A layer on its own: content at full opacity, then masks, then matte, then composited once.
 fn draw_isolated(target: &mut sk::Pixmap, iso: &Isolated, images: &Images, clip: Option<&sk::Mask>) {
+    if !iso.filters.is_empty() {
+        // Filters take in what lies just outside the picture: draw on a surface grown by their reach.
+        let pad = iso.filters.iter().map(Filter::reach).sum::<f32>().ceil() as u32;
+        let mut node = Node::Isolated(iso.clone());
+        if pad > 0 && translate(std::slice::from_mut(&mut node), pad as f64, pad as f64) {
+            let Node::Isolated(moved) = node else { unreachable!() };
+            let mut buf = sk::Pixmap::new(target.width() + 2 * pad, target.height() + 2 * pad).unwrap();
+            filtered_layer(&mut buf, &moved, images);
+            let paint = sk::PixmapPaint { opacity: iso.opacity.clamp(0.0, 1.0), blend_mode: blend_mode(iso.blend), quality: sk::FilterQuality::Nearest };
+            target.draw_pixmap(-(pad as i32), -(pad as i32), buf.as_ref(), &paint, sk::Transform::identity(), clip);
+            return;
+        }
+    }
     let (w, h) = (target.width(), target.height());
     let mut buf = sk::Pixmap::new(w, h).unwrap();
-    draw_nodes(&mut buf, &iso.body, images, None);
-    if !iso.masks.is_empty() {
-        apply_masks(&mut buf, &iso.masks);
-    }
-    if let Some(m) = &iso.matte {
-        apply_matte(&mut buf, m, images);
-    }
+    filtered_layer(&mut buf, iso, images);
     let paint = sk::PixmapPaint { opacity: iso.opacity.clamp(0.0, 1.0), blend_mode: blend_mode(iso.blend), quality: sk::FilterQuality::Nearest };
     target.draw_pixmap(0, 0, buf.as_ref(), &paint, sk::Transform::identity(), clip);
+}
+
+/// The layer on its own: content, masks, filters, matte (src/player/render.ts `flatten`).
+fn filtered_layer(buf: &mut sk::Pixmap, iso: &Isolated, images: &Images) {
+    draw_nodes(buf, &iso.body, images, None);
+    if !iso.masks.is_empty() {
+        apply_masks(buf, &iso.masks);
+    }
+    for f in &iso.filters {
+        apply_filter(buf, f);
+    }
+    if let Some(m) = &iso.matte {
+        apply_matte(buf, m, images);
+    }
 }
 
 fn white() -> sk::Paint<'static> {
@@ -401,4 +422,100 @@ fn apply_matte(buf: &mut sk::Pixmap, matte: &Matte, images: &Images) {
     let op = if matte.kind == MatteKind::InvertedAlpha { sk::BlendMode::DestinationOut } else { sk::BlendMode::DestinationIn };
     let paint = sk::PixmapPaint { opacity: 1.0, blend_mode: op, quality: sk::FilterQuality::Nearest };
     buf.draw_pixmap(0, 0, m.as_ref(), &paint, sk::Transform::identity(), None);
+}
+
+// ─── Filters (src/player/filters.ts) ─────────────────────────────────────
+
+fn apply_filter(buf: &mut sk::Pixmap, f: &Filter) {
+    let (w, h) = (buf.width() as usize, buf.height() as usize);
+    match *f {
+        Filter::Blur { sx, sy } => {
+            // tiny-skia keeps premultiplied pixels: blur them as they are.
+            let mut ch: Vec<Vec<f32>> = (0..4).map(|c| buf.data().iter().skip(c).step_by(4).map(|&v| v as f32).collect()).collect();
+            for c in ch.iter_mut() {
+                blur(c, w, h, sx, sy);
+            }
+            for (i, px) in buf.data_mut().chunks_exact_mut(4).enumerate() {
+                let a = ch[3][i].round().clamp(0.0, 255.0);
+                px[3] = a as u8;
+                for c in 0..3 {
+                    px[c] = ch[c][i].round().clamp(0.0, a) as u8;
+                }
+            }
+        }
+        Filter::Shadow { rgba, sigma, dx, dy } => {
+            let mut alpha: Vec<f32> = buf.data().iter().skip(3).step_by(4).map(|&v| v as f32 / 255.0).collect();
+            blur(&mut alpha, w, h, sigma, sigma);
+            let (ox, oy) = (dx.round() as isize, dy.round() as isize);
+            let mut shadow = sk::Pixmap::new(w as u32, h as u32).unwrap();
+            for (i, px) in shadow.data_mut().chunks_exact_mut(4).enumerate() {
+                let (x, y) = ((i % w) as isize - ox, (i / w) as isize - oy);
+                if x < 0 || y < 0 || x >= w as isize || y >= h as isize {
+                    continue;
+                }
+                let a = alpha[y as usize * w + x as usize] * rgba[3];
+                px[3] = (a * 255.0).round().clamp(0.0, 255.0) as u8;
+                for c in 0..3 {
+                    px[c] = (rgba[c] * a * 255.0).round().clamp(0.0, px[3] as f32) as u8;
+                }
+            }
+            shadow.draw_pixmap(0, 0, buf.as_ref(), &sk::PixmapPaint::default(), sk::Transform::identity(), None);
+            *buf = shadow;
+        }
+    }
+}
+
+/// Three box passes per axis (Kovesi's widths), a close Gaussian; outside the picture is transparent.
+fn blur(c: &mut [f32], w: usize, h: usize, sx: f32, sy: f32) {
+    let mut tmp = vec![0f32; w.max(h)];
+    if sx > 0.05 {
+        for b in boxes_for(sx) {
+            for y in 0..h {
+                box_pass(c, &mut tmp, w, (b - 1) / 2, y * w, 1);
+            }
+        }
+    }
+    if sy > 0.05 {
+        for b in boxes_for(sy) {
+            for x in 0..w {
+                box_pass(c, &mut tmp, h, (b - 1) / 2, x, w);
+            }
+        }
+    }
+}
+
+fn boxes_for(sigma: f32) -> [usize; 3] {
+    let s = sigma as f64;
+    let ideal = ((12.0 * s * s) / 3.0 + 1.0).sqrt();
+    let mut wl = ideal.floor() as i64;
+    if wl % 2 == 0 {
+        wl -= 1;
+    }
+    let wu = wl + 2;
+    let m = ((12.0 * s * s - 3.0 * (wl * wl) as f64 - 12.0 * wl as f64 - 9.0) / (-4.0 * wl as f64 - 4.0)).round() as i64;
+    let pick = |i: i64| (if i < m { wl } else { wu }).max(1) as usize;
+    [pick(0), pick(1), pick(2)]
+}
+
+fn box_pass(c: &mut [f32], tmp: &mut [f32], len: usize, r: usize, base: usize, step: usize) {
+    if r == 0 {
+        return;
+    }
+    let norm = 1.0 / (2 * r + 1) as f32;
+    let mut sum = 0f32;
+    for i in 0..=r.min(len - 1) {
+        sum += c[base + i * step];
+    }
+    for i in 0..len {
+        tmp[i] = sum * norm;
+        if i + r + 1 < len {
+            sum += c[base + (i + r + 1) * step];
+        }
+        if i >= r {
+            sum -= c[base + (i - r) * step];
+        }
+    }
+    for (i, &t) in tmp[..len].iter().enumerate() {
+        c[base + i * step] = t;
+    }
 }

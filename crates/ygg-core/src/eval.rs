@@ -349,16 +349,18 @@ impl<'a> Eval<'a> {
         let masks = drawn_masks(layer);
         let has_masks = !masks.is_empty();
         let has_matte = layer.matte_type != MatteType::None;
+        let filters = device_filters(layer, world, frame);
+        let filtered = !filters.is_empty();
         let op = blend_of(layer.blend_mode);
         let shapes = if is_shape_layer(layer) { Some(build_shapes(shapes_of(layer), frame)) } else { None };
 
         // Partial opacity only needs the layer flattened first when two paints can overlap.
-        if !has_masks && !has_matte && (opacity >= 1.0 || paint_count(layer, shapes.as_ref()) <= 1) {
+        if !has_masks && !has_matte && !filtered && (opacity >= 1.0 || paint_count(layer, shapes.as_ref()) <= 1) {
             self.draw_content(out, comp, layer, world, opacity.min(1.0), op, shapes.as_ref());
             return;
         }
         // One plain mask on a layer that makes a single paint: clip to the outline and draw.
-        if has_masks && !has_matte && masks.len() == 1 && paint_count(layer, shapes.as_ref()) <= 1 {
+        if has_masks && !has_matte && !filtered && masks.len() == 1 && paint_count(layer, shapes.as_ref()) <= 1 {
             match mask_outline(masks[0], frame) {
                 MaskClip::Nothing => return,
                 MaskClip::Outline(clip) => {
@@ -375,7 +377,7 @@ impl<'a> Eval<'a> {
         self.draw_content(&mut body, comp, layer, world, 1.0, sc::Blend::Normal, shapes.as_ref());
         let scene_masks = masks.iter().map(|m| scene_mask(m, world, frame)).collect();
         let matte = if has_matte { Some(self.scene_matte(comp, layer)) } else { None };
-        out.push(Node::Isolated(sc::Isolated { opacity: opacity as f32, blend: op, body, masks: scene_masks, matte }));
+        out.push(Node::Isolated(sc::Isolated { opacity: opacity as f32, blend: op, body, masks: scene_masks, filters, matte }));
     }
 
     /// A tilted 3D layer: drawn flat with its masks, warped into place, then matted and composited.
@@ -397,7 +399,7 @@ impl<'a> Eval<'a> {
         let masks = drawn_masks(layer);
         if !masks.is_empty() {
             let masks = masks.iter().map(|m| scene_mask(m, flat, frame)).collect();
-            body = vec![Node::Isolated(sc::Isolated { opacity: 1.0, blend: sc::Blend::Normal, body, masks, matte: None })];
+            body = vec![Node::Isolated(sc::Isolated { opacity: 1.0, blend: sc::Blend::Normal, body, masks, filters: Vec::new(), matte: None })];
         }
         let size = |v: f64, most: u32| ((v * scale).ceil() as u32).clamp(1, most);
         let plane = Node::Plane(sc::Plane { width: size(w, self.width), height: size(hgt, self.height), matrix, body });
@@ -406,7 +408,7 @@ impl<'a> Eval<'a> {
         if opacity >= 1.0 && blend == sc::Blend::Normal && matte.is_none() {
             out.push(plane);
         } else {
-            out.push(Node::Isolated(sc::Isolated { opacity: opacity as f32, blend, body: vec![plane], masks: Vec::new(), matte }));
+            out.push(Node::Isolated(sc::Isolated { opacity: opacity as f32, blend, body: vec![plane], masks: Vec::new(), filters: Vec::new(), matte }));
         }
     }
 
@@ -1052,4 +1054,48 @@ fn gradient(
     } else {
         Paint::Linear { from: [sx, sy], to: [ex, ey], stops }
     }
+}
+
+/// The layer's filters at `frame` in device pixels, scaled by its world matrix (src/player/filters.ts
+/// `deviceFilters`): blur sigma 0.3 x blurriness; shadow sigma softness / 4, moved `distance` towards
+/// `direction` - 90 degrees. Filters that change nothing are left out.
+fn device_filters(layer: &LayerT, world: sc::Affine, frame: f64) -> Vec<sc::Filter> {
+    let kx = world.a.hypot(world.b);
+    let ky = world.c.hypot(world.d);
+    let k = (world.a * world.d - world.b * world.c).abs().sqrt();
+    let mut out = Vec::new();
+    for f in layer.filters.iter().flatten() {
+        if f.hidden {
+            continue;
+        }
+        match &f.item {
+            FilterItemT::GaussianBlurFilter(b) => {
+                let sigma = 0.3 * resolve_scalar(&b.blurriness, frame, 0.0).max(0.0);
+                let sx = if b.dimensions == BlurDimensions::Vertical { 0.0 } else { sigma * kx };
+                let sy = if b.dimensions == BlurDimensions::Horizontal { 0.0 } else { sigma * ky };
+                if sx > 0.05 || sy > 0.05 {
+                    out.push(sc::Filter::Blur { sx: sx as f32, sy: sy as f32 });
+                }
+            }
+            FilterItemT::DropShadowFilter(s) => {
+                let opacity = resolve_scalar(&s.opacity, frame, 50.0).clamp(0.0, 100.0) / 100.0;
+                let [r, g, b, a] = if matches!(s.color, ColorValueT::NONE) { [0.0, 0.0, 0.0, 1.0] } else { resolve_color(&s.color, frame) };
+                if opacity * a <= 0.0 {
+                    continue;
+                }
+                let angle = (resolve_scalar(&s.direction, frame, 135.0) - 90.0).to_radians();
+                let distance = resolve_scalar(&s.distance, frame, 5.0);
+                let (lx, ly) = (distance * angle.cos(), distance * angle.sin());
+                let sigma = resolve_scalar(&s.softness, frame, 0.0).max(0.0) / 4.0 * k;
+                out.push(sc::Filter::Shadow {
+                    rgba: [r as f32, g as f32, b as f32, (opacity * a) as f32],
+                    sigma: sigma as f32,
+                    dx: (world.a * lx + world.c * ly) as f32,
+                    dy: (world.b * lx + world.d * ly) as f32,
+                });
+            }
+            _ => {}
+        }
+    }
+    out
 }
