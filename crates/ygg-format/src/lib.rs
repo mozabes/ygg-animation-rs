@@ -59,12 +59,16 @@ pub fn parse(data: &[u8]) -> Result<AnimationT, DecodeError> {
     }
 }
 
-/// Shaping (path modifiers, merge paths, mask feather, box text, text on a path) is not drawn here
-/// yet: refuse rather than draw the file wrong. (Slot layers are fine: they draw nothing here, and
-/// the scene says where they are.)
+/// Shaping (path modifiers, merge paths, mask feather, box text, text on a path) and layer filters (blur,
+/// drop shadow) are not drawn here yet: refuse rather than draw the file wrong. (Slot layers are fine:
+/// they draw nothing here, and the scene says where they are.)
 fn check_supported(anim: AnimationT) -> Result<AnimationT, DecodeError> {
-    if anim.required_features.iter().flatten().any(|f| *f == Feature::Shaping) {
+    let needs = |want: Feature| anim.required_features.iter().flatten().any(|f| *f == want);
+    if needs(Feature::Shaping) {
         return Err(DecodeError::NeedsFeature("shaping"));
+    }
+    if needs(Feature::Filters) {
+        return Err(DecodeError::NeedsFeature("filters"));
     }
     Ok(anim)
 }

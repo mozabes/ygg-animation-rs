@@ -1580,16 +1580,17 @@ impl ::flatbuffers::SimpleToVerifyInSlice for ExpressionLanguage {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_FEATURE: u8 = 1;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_FEATURE: u8 = 6;
+pub const ENUM_MAX_FEATURE: u8 = 7;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_FEATURE: [Feature; 6] = [
+pub const ENUM_VALUES_FEATURE: [Feature; 7] = [
   Feature::Expressions,
   Feature::Text,
   Feature::Effects,
   Feature::Shaping,
   Feature::Slots,
   Feature::ThreeD,
+  Feature::Filters,
 ];
 
 /// Something a file needs that a reader may not have. A reader that lacks a feature the file lists must
@@ -1608,9 +1609,11 @@ impl Feature {
   pub const Slots: Self = Self(5);
   /// 3D layers and camera layers.
   pub const ThreeD: Self = Self(6);
+  /// Layer filters: Gaussian blur and drop shadow.
+  pub const Filters: Self = Self(7);
 
   pub const ENUM_MIN: u8 = 1;
-  pub const ENUM_MAX: u8 = 6;
+  pub const ENUM_MAX: u8 = 7;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::Expressions,
     Self::Text,
@@ -1618,6 +1621,7 @@ impl Feature {
     Self::Shaping,
     Self::Slots,
     Self::ThreeD,
+    Self::Filters,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -1628,6 +1632,7 @@ impl Feature {
       Self::Shaping => Some("Shaping"),
       Self::Slots => Some("Slots"),
       Self::ThreeD => Some("ThreeD"),
+      Self::Filters => Some("Filters"),
       _ => None,
     }
   }
@@ -3201,6 +3206,256 @@ impl ShapeItemT {
   /// If the union variant matches, return a mutable reference to the MergePathsShapeT.
   pub fn as_merge_paths_shape_mut(&mut self) -> Option<&mut MergePathsShapeT> {
     if let Self::MergePathsShape(v) = self { Some(v.as_mut()) } else { None }
+  }
+}
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MIN_BLUR_DIMENSIONS: i8 = 1;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MAX_BLUR_DIMENSIONS: i8 = 3;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+#[allow(non_camel_case_types)]
+pub const ENUM_VALUES_BLUR_DIMENSIONS: [BlurDimensions; 3] = [
+  BlurDimensions::Both,
+  BlurDimensions::Horizontal,
+  BlurDimensions::Vertical,
+];
+
+/// Which way a blur spreads (After Effects' Blur Dimensions).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[repr(transparent)]
+pub struct BlurDimensions(pub i8);
+#[allow(non_upper_case_globals)]
+impl BlurDimensions {
+  pub const Both: Self = Self(1);
+  pub const Horizontal: Self = Self(2);
+  pub const Vertical: Self = Self(3);
+
+  pub const ENUM_MIN: i8 = 1;
+  pub const ENUM_MAX: i8 = 3;
+  pub const ENUM_VALUES: &'static [Self] = &[
+    Self::Both,
+    Self::Horizontal,
+    Self::Vertical,
+  ];
+  /// Returns the variant's name or "" if unknown.
+  pub fn variant_name(self) -> Option<&'static str> {
+    match self {
+      Self::Both => Some("Both"),
+      Self::Horizontal => Some("Horizontal"),
+      Self::Vertical => Some("Vertical"),
+      _ => None,
+    }
+  }
+}
+impl ::core::fmt::Debug for BlurDimensions {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+    if let Some(name) = self.variant_name() {
+      f.write_str(name)
+    } else {
+      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
+    }
+  }
+}
+impl<'a> ::flatbuffers::Follow<'a> for BlurDimensions {
+  type Inner = Self;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    let b = unsafe { ::flatbuffers::read_scalar_at::<i8>(buf, loc) };
+    Self(b)
+  }
+}
+
+impl ::flatbuffers::Push for BlurDimensions {
+    type Output = BlurDimensions;
+    #[inline]
+    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
+        unsafe { ::flatbuffers::emplace_scalar::<i8>(dst, self.0) };
+    }
+}
+
+impl ::flatbuffers::EndianScalar for BlurDimensions {
+  type Scalar = i8;
+  #[inline]
+  fn to_little_endian(self) -> i8 {
+    self.0.to_le()
+  }
+  #[inline]
+  #[allow(clippy::wrong_self_convention)]
+  fn from_little_endian(v: i8) -> Self {
+    let b = i8::from_le(v);
+    Self(b)
+  }
+}
+
+impl<'a> ::flatbuffers::Verifiable for BlurDimensions {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    i8::run_verifier(v, pos)
+  }
+}
+
+impl ::flatbuffers::SimpleToVerifyInSlice for BlurDimensions {}
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MIN_FILTER_ITEM: u8 = 0;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MAX_FILTER_ITEM: u8 = 2;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+#[allow(non_camel_case_types)]
+pub const ENUM_VALUES_FILTER_ITEM: [FilterItem; 3] = [
+  FilterItem::NONE,
+  FilterItem::GaussianBlurFilter,
+  FilterItem::DropShadowFilter,
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[repr(transparent)]
+pub struct FilterItem(pub u8);
+#[allow(non_upper_case_globals)]
+impl FilterItem {
+  pub const NONE: Self = Self(0);
+  pub const GaussianBlurFilter: Self = Self(1);
+  pub const DropShadowFilter: Self = Self(2);
+
+  pub const ENUM_MIN: u8 = 0;
+  pub const ENUM_MAX: u8 = 2;
+  pub const ENUM_VALUES: &'static [Self] = &[
+    Self::NONE,
+    Self::GaussianBlurFilter,
+    Self::DropShadowFilter,
+  ];
+  /// Returns the variant's name or "" if unknown.
+  pub fn variant_name(self) -> Option<&'static str> {
+    match self {
+      Self::NONE => Some("NONE"),
+      Self::GaussianBlurFilter => Some("GaussianBlurFilter"),
+      Self::DropShadowFilter => Some("DropShadowFilter"),
+      _ => None,
+    }
+  }
+}
+impl ::core::fmt::Debug for FilterItem {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+    if let Some(name) = self.variant_name() {
+      f.write_str(name)
+    } else {
+      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
+    }
+  }
+}
+impl<'a> ::flatbuffers::Follow<'a> for FilterItem {
+  type Inner = Self;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    let b = unsafe { ::flatbuffers::read_scalar_at::<u8>(buf, loc) };
+    Self(b)
+  }
+}
+
+impl ::flatbuffers::Push for FilterItem {
+    type Output = FilterItem;
+    #[inline]
+    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
+        unsafe { ::flatbuffers::emplace_scalar::<u8>(dst, self.0) };
+    }
+}
+
+impl ::flatbuffers::EndianScalar for FilterItem {
+  type Scalar = u8;
+  #[inline]
+  fn to_little_endian(self) -> u8 {
+    self.0.to_le()
+  }
+  #[inline]
+  #[allow(clippy::wrong_self_convention)]
+  fn from_little_endian(v: u8) -> Self {
+    let b = u8::from_le(v);
+    Self(b)
+  }
+}
+
+impl<'a> ::flatbuffers::Verifiable for FilterItem {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    u8::run_verifier(v, pos)
+  }
+}
+
+impl ::flatbuffers::SimpleToVerifyInSlice for FilterItem {}
+pub struct FilterItemUnionTableOffset {}
+
+#[allow(clippy::upper_case_acronyms)]
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub enum FilterItemT {
+  NONE,
+  GaussianBlurFilter(alloc::boxed::Box<GaussianBlurFilterT>),
+  DropShadowFilter(alloc::boxed::Box<DropShadowFilterT>),
+}
+impl Default for FilterItemT {
+  fn default() -> Self {
+    Self::NONE
+  }
+}
+impl FilterItemT {
+  pub fn filter_item_type(&self) -> FilterItem {
+    match self {
+      Self::NONE => FilterItem::NONE,
+      Self::GaussianBlurFilter(_) => FilterItem::GaussianBlurFilter,
+      Self::DropShadowFilter(_) => FilterItem::DropShadowFilter,
+    }
+  }
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(&self, fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>) -> Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>> {
+    match self {
+      Self::NONE => None,
+      Self::GaussianBlurFilter(v) => Some(v.pack(fbb).as_union_value()),
+      Self::DropShadowFilter(v) => Some(v.pack(fbb).as_union_value()),
+    }
+  }
+  /// If the union variant matches, return the owned GaussianBlurFilterT, setting the union to NONE.
+  pub fn take_gaussian_blur_filter(&mut self) -> Option<alloc::boxed::Box<GaussianBlurFilterT>> {
+    if let Self::GaussianBlurFilter(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::GaussianBlurFilter(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the GaussianBlurFilterT.
+  pub fn as_gaussian_blur_filter(&self) -> Option<&GaussianBlurFilterT> {
+    if let Self::GaussianBlurFilter(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the GaussianBlurFilterT.
+  pub fn as_gaussian_blur_filter_mut(&mut self) -> Option<&mut GaussianBlurFilterT> {
+    if let Self::GaussianBlurFilter(v) = self { Some(v.as_mut()) } else { None }
+  }
+  /// If the union variant matches, return the owned DropShadowFilterT, setting the union to NONE.
+  pub fn take_drop_shadow_filter(&mut self) -> Option<alloc::boxed::Box<DropShadowFilterT>> {
+    if let Self::DropShadowFilter(_) = self {
+      let v = ::core::mem::replace(self, Self::NONE);
+      if let Self::DropShadowFilter(w) = v {
+        Some(w)
+      } else {
+        unreachable!()
+      }
+    } else {
+      None
+    }
+  }
+  /// If the union variant matches, return a reference to the DropShadowFilterT.
+  pub fn as_drop_shadow_filter(&self) -> Option<&DropShadowFilterT> {
+    if let Self::DropShadowFilter(v) = self { Some(v.as_ref()) } else { None }
+  }
+  /// If the union variant matches, return a mutable reference to the DropShadowFilterT.
+  pub fn as_drop_shadow_filter_mut(&mut self) -> Option<&mut DropShadowFilterT> {
+    if let Self::DropShadowFilter(v) = self { Some(v.as_mut()) } else { None }
   }
 }
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
@@ -18160,6 +18415,1128 @@ impl MaskT {
     })
   }
 }
+pub enum GaussianBlurFilterOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// After Effects' Gaussian Blur, in the layer's own space: sigma is 0.3 x blurriness (lottie-web's match
+/// for After Effects).
+pub struct GaussianBlurFilter<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for GaussianBlurFilter<'a> {
+  type Inner = GaussianBlurFilter<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> GaussianBlurFilter<'a> {
+  pub const VT_BLURRINESS_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_BLURRINESS: ::flatbuffers::VOffsetT = 6;
+  pub const VT_DIMENSIONS: ::flatbuffers::VOffsetT = 8;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    GaussianBlurFilter { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args GaussianBlurFilterArgs
+  ) -> ::flatbuffers::WIPOffset<GaussianBlurFilter<'bldr>> {
+    let mut builder = GaussianBlurFilterBuilder::new(_fbb);
+    if let Some(x) = args.blurriness { builder.add_blurriness(x); }
+    builder.add_dimensions(args.dimensions);
+    builder.add_blurriness_type(args.blurriness_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> GaussianBlurFilterT {
+    let blurriness = match self.blurriness_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.blurriness_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.blurriness_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let dimensions = self.dimensions();
+    GaussianBlurFilterT {
+      blurriness,
+      dimensions,
+    }
+  }
+
+  #[inline]
+  pub fn blurriness_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(GaussianBlurFilter::VT_BLURRINESS_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn blurriness(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(GaussianBlurFilter::VT_BLURRINESS, None)}
+  }
+  #[inline]
+  pub fn dimensions(&self) -> BlurDimensions {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<BlurDimensions>(GaussianBlurFilter::VT_DIMENSIONS, Some(BlurDimensions::Both)).unwrap()}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn blurriness_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.blurriness_type() == ScalarValue::StaticScalar {
+      self.blurriness().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn blurriness_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.blurriness_type() == ScalarValue::AnimatedScalar {
+      self.blurriness().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for GaussianBlurFilter<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<ScalarValue, _>("blurriness_type", Self::VT_BLURRINESS_TYPE, "blurriness", Self::VT_BLURRINESS, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_field::<BlurDimensions>("dimensions", Self::VT_DIMENSIONS, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct GaussianBlurFilterArgs {
+    pub blurriness_type: ScalarValue,
+    pub blurriness: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub dimensions: BlurDimensions,
+}
+impl<'a> Default for GaussianBlurFilterArgs {
+  #[inline]
+  fn default() -> Self {
+    GaussianBlurFilterArgs {
+      blurriness_type: ScalarValue::NONE,
+      blurriness: None,
+      dimensions: BlurDimensions::Both,
+    }
+  }
+}
+
+pub struct GaussianBlurFilterBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> GaussianBlurFilterBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_blurriness_type(&mut self, blurriness_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(GaussianBlurFilter::VT_BLURRINESS_TYPE, blurriness_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_blurriness(&mut self, blurriness: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(GaussianBlurFilter::VT_BLURRINESS, blurriness);
+  }
+  #[inline]
+  pub fn add_dimensions(&mut self, dimensions: BlurDimensions) {
+    self.fbb_.push_slot::<BlurDimensions>(GaussianBlurFilter::VT_DIMENSIONS, dimensions, BlurDimensions::Both);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> GaussianBlurFilterBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    GaussianBlurFilterBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<GaussianBlurFilter<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for GaussianBlurFilter<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("GaussianBlurFilter");
+      ds.field("blurriness_type", &self.blurriness_type());
+      match self.blurriness_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.blurriness_as_static_scalar() {
+            ds.field("blurriness", &x)
+          } else {
+            ds.field("blurriness", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.blurriness_as_animated_scalar() {
+            ds.field("blurriness", &x)
+          } else {
+            ds.field("blurriness", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("blurriness", &x)
+        },
+      };
+      ds.field("dimensions", &self.dimensions());
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct GaussianBlurFilterT {
+  pub blurriness: ScalarValueT,
+  pub dimensions: BlurDimensions,
+}
+impl Default for GaussianBlurFilterT {
+  fn default() -> Self {
+    Self {
+      blurriness: ScalarValueT::NONE,
+      dimensions: BlurDimensions::Both,
+    }
+  }
+}
+impl GaussianBlurFilterT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<GaussianBlurFilter<'b>> {
+    let blurriness_type = self.blurriness.scalar_value_type();
+    let blurriness = self.blurriness.pack(_fbb);
+    let dimensions = self.dimensions;
+    GaussianBlurFilter::create(_fbb, &GaussianBlurFilterArgs{
+      blurriness_type,
+      blurriness,
+      dimensions,
+    })
+  }
+}
+pub enum DropShadowFilterOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// After Effects' Drop Shadow: the layer's silhouette blurred, tinted, offset and drawn under it, in the
+/// layer's own space. `direction` is degrees clockwise from up; `distance` and `softness` are layer units,
+/// and the shadow's sigma is softness / 4; `opacity` is 0-100.
+pub struct DropShadowFilter<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for DropShadowFilter<'a> {
+  type Inner = DropShadowFilter<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> DropShadowFilter<'a> {
+  pub const VT_COLOR_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_COLOR: ::flatbuffers::VOffsetT = 6;
+  pub const VT_OPACITY_TYPE: ::flatbuffers::VOffsetT = 8;
+  pub const VT_OPACITY: ::flatbuffers::VOffsetT = 10;
+  pub const VT_DIRECTION_TYPE: ::flatbuffers::VOffsetT = 12;
+  pub const VT_DIRECTION: ::flatbuffers::VOffsetT = 14;
+  pub const VT_DISTANCE_TYPE: ::flatbuffers::VOffsetT = 16;
+  pub const VT_DISTANCE: ::flatbuffers::VOffsetT = 18;
+  pub const VT_SOFTNESS_TYPE: ::flatbuffers::VOffsetT = 20;
+  pub const VT_SOFTNESS: ::flatbuffers::VOffsetT = 22;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    DropShadowFilter { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args DropShadowFilterArgs
+  ) -> ::flatbuffers::WIPOffset<DropShadowFilter<'bldr>> {
+    let mut builder = DropShadowFilterBuilder::new(_fbb);
+    if let Some(x) = args.softness { builder.add_softness(x); }
+    if let Some(x) = args.distance { builder.add_distance(x); }
+    if let Some(x) = args.direction { builder.add_direction(x); }
+    if let Some(x) = args.opacity { builder.add_opacity(x); }
+    if let Some(x) = args.color { builder.add_color(x); }
+    builder.add_softness_type(args.softness_type);
+    builder.add_distance_type(args.distance_type);
+    builder.add_direction_type(args.direction_type);
+    builder.add_opacity_type(args.opacity_type);
+    builder.add_color_type(args.color_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> DropShadowFilterT {
+    let color = match self.color_type() {
+      ColorValue::NONE => ColorValueT::NONE,
+      ColorValue::StaticColor => ColorValueT::StaticColor(alloc::boxed::Box::new(
+        self.color_as_static_color()
+            .expect("Invalid union table, expected `ColorValue::StaticColor`.")
+            .unpack()
+      )),
+      ColorValue::AnimatedColor => ColorValueT::AnimatedColor(alloc::boxed::Box::new(
+        self.color_as_animated_color()
+            .expect("Invalid union table, expected `ColorValue::AnimatedColor`.")
+            .unpack()
+      )),
+      _ => ColorValueT::NONE,
+    };
+    let opacity = match self.opacity_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.opacity_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.opacity_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let direction = match self.direction_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.direction_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.direction_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let distance = match self.distance_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.distance_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.distance_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    let softness = match self.softness_type() {
+      ScalarValue::NONE => ScalarValueT::NONE,
+      ScalarValue::StaticScalar => ScalarValueT::StaticScalar(alloc::boxed::Box::new(
+        self.softness_as_static_scalar()
+            .expect("Invalid union table, expected `ScalarValue::StaticScalar`.")
+            .unpack()
+      )),
+      ScalarValue::AnimatedScalar => ScalarValueT::AnimatedScalar(alloc::boxed::Box::new(
+        self.softness_as_animated_scalar()
+            .expect("Invalid union table, expected `ScalarValue::AnimatedScalar`.")
+            .unpack()
+      )),
+      _ => ScalarValueT::NONE,
+    };
+    DropShadowFilterT {
+      color,
+      opacity,
+      direction,
+      distance,
+      softness,
+    }
+  }
+
+  #[inline]
+  pub fn color_type(&self) -> ColorValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ColorValue>(DropShadowFilter::VT_COLOR_TYPE, Some(ColorValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn color(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(DropShadowFilter::VT_COLOR, None)}
+  }
+  #[inline]
+  pub fn opacity_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(DropShadowFilter::VT_OPACITY_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn opacity(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(DropShadowFilter::VT_OPACITY, None)}
+  }
+  #[inline]
+  pub fn direction_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(DropShadowFilter::VT_DIRECTION_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn direction(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(DropShadowFilter::VT_DIRECTION, None)}
+  }
+  #[inline]
+  pub fn distance_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(DropShadowFilter::VT_DISTANCE_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn distance(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(DropShadowFilter::VT_DISTANCE, None)}
+  }
+  #[inline]
+  pub fn softness_type(&self) -> ScalarValue {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ScalarValue>(DropShadowFilter::VT_SOFTNESS_TYPE, Some(ScalarValue::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn softness(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(DropShadowFilter::VT_SOFTNESS, None)}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn color_as_static_color(&self) -> Option<StaticColor<'a>> {
+    if self.color_type() == ColorValue::StaticColor {
+      self.color().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticColor::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn color_as_animated_color(&self) -> Option<AnimatedColor<'a>> {
+    if self.color_type() == ColorValue::AnimatedColor {
+      self.color().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedColor::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn opacity_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.opacity_type() == ScalarValue::StaticScalar {
+      self.opacity().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn opacity_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.opacity_type() == ScalarValue::AnimatedScalar {
+      self.opacity().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn direction_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.direction_type() == ScalarValue::StaticScalar {
+      self.direction().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn direction_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.direction_type() == ScalarValue::AnimatedScalar {
+      self.direction().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn distance_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.distance_type() == ScalarValue::StaticScalar {
+      self.distance().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn distance_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.distance_type() == ScalarValue::AnimatedScalar {
+      self.distance().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn softness_as_static_scalar(&self) -> Option<StaticScalar<'a>> {
+    if self.softness_type() == ScalarValue::StaticScalar {
+      self.softness().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { StaticScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn softness_as_animated_scalar(&self) -> Option<AnimatedScalar<'a>> {
+    if self.softness_type() == ScalarValue::AnimatedScalar {
+      self.softness().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { AnimatedScalar::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for DropShadowFilter<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<ColorValue, _>("color_type", Self::VT_COLOR_TYPE, "color", Self::VT_COLOR, false, |key, v, pos| {
+        match key {
+          ColorValue::StaticColor => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticColor>>("ColorValue::StaticColor", pos),
+          ColorValue::AnimatedColor => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedColor>>("ColorValue::AnimatedColor", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("opacity_type", Self::VT_OPACITY_TYPE, "opacity", Self::VT_OPACITY, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("direction_type", Self::VT_DIRECTION_TYPE, "direction", Self::VT_DIRECTION, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("distance_type", Self::VT_DISTANCE_TYPE, "distance", Self::VT_DISTANCE, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_union::<ScalarValue, _>("softness_type", Self::VT_SOFTNESS_TYPE, "softness", Self::VT_SOFTNESS, false, |key, v, pos| {
+        match key {
+          ScalarValue::StaticScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<StaticScalar>>("ScalarValue::StaticScalar", pos),
+          ScalarValue::AnimatedScalar => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<AnimatedScalar>>("ScalarValue::AnimatedScalar", pos),
+          _ => Ok(()),
+        }
+     })?
+     .finish();
+    Ok(())
+  }
+}
+pub struct DropShadowFilterArgs {
+    pub color_type: ColorValue,
+    pub color: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub opacity_type: ScalarValue,
+    pub opacity: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub direction_type: ScalarValue,
+    pub direction: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub distance_type: ScalarValue,
+    pub distance: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub softness_type: ScalarValue,
+    pub softness: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+}
+impl<'a> Default for DropShadowFilterArgs {
+  #[inline]
+  fn default() -> Self {
+    DropShadowFilterArgs {
+      color_type: ColorValue::NONE,
+      color: None,
+      opacity_type: ScalarValue::NONE,
+      opacity: None,
+      direction_type: ScalarValue::NONE,
+      direction: None,
+      distance_type: ScalarValue::NONE,
+      distance: None,
+      softness_type: ScalarValue::NONE,
+      softness: None,
+    }
+  }
+}
+
+pub struct DropShadowFilterBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> DropShadowFilterBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_color_type(&mut self, color_type: ColorValue) {
+    self.fbb_.push_slot::<ColorValue>(DropShadowFilter::VT_COLOR_TYPE, color_type, ColorValue::NONE);
+  }
+  #[inline]
+  pub fn add_color(&mut self, color: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(DropShadowFilter::VT_COLOR, color);
+  }
+  #[inline]
+  pub fn add_opacity_type(&mut self, opacity_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(DropShadowFilter::VT_OPACITY_TYPE, opacity_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_opacity(&mut self, opacity: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(DropShadowFilter::VT_OPACITY, opacity);
+  }
+  #[inline]
+  pub fn add_direction_type(&mut self, direction_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(DropShadowFilter::VT_DIRECTION_TYPE, direction_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_direction(&mut self, direction: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(DropShadowFilter::VT_DIRECTION, direction);
+  }
+  #[inline]
+  pub fn add_distance_type(&mut self, distance_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(DropShadowFilter::VT_DISTANCE_TYPE, distance_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_distance(&mut self, distance: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(DropShadowFilter::VT_DISTANCE, distance);
+  }
+  #[inline]
+  pub fn add_softness_type(&mut self, softness_type: ScalarValue) {
+    self.fbb_.push_slot::<ScalarValue>(DropShadowFilter::VT_SOFTNESS_TYPE, softness_type, ScalarValue::NONE);
+  }
+  #[inline]
+  pub fn add_softness(&mut self, softness: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(DropShadowFilter::VT_SOFTNESS, softness);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> DropShadowFilterBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    DropShadowFilterBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<DropShadowFilter<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for DropShadowFilter<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("DropShadowFilter");
+      ds.field("color_type", &self.color_type());
+      match self.color_type() {
+        ColorValue::StaticColor => {
+          if let Some(x) = self.color_as_static_color() {
+            ds.field("color", &x)
+          } else {
+            ds.field("color", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ColorValue::AnimatedColor => {
+          if let Some(x) = self.color_as_animated_color() {
+            ds.field("color", &x)
+          } else {
+            ds.field("color", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("color", &x)
+        },
+      };
+      ds.field("opacity_type", &self.opacity_type());
+      match self.opacity_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.opacity_as_static_scalar() {
+            ds.field("opacity", &x)
+          } else {
+            ds.field("opacity", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.opacity_as_animated_scalar() {
+            ds.field("opacity", &x)
+          } else {
+            ds.field("opacity", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("opacity", &x)
+        },
+      };
+      ds.field("direction_type", &self.direction_type());
+      match self.direction_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.direction_as_static_scalar() {
+            ds.field("direction", &x)
+          } else {
+            ds.field("direction", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.direction_as_animated_scalar() {
+            ds.field("direction", &x)
+          } else {
+            ds.field("direction", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("direction", &x)
+        },
+      };
+      ds.field("distance_type", &self.distance_type());
+      match self.distance_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.distance_as_static_scalar() {
+            ds.field("distance", &x)
+          } else {
+            ds.field("distance", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.distance_as_animated_scalar() {
+            ds.field("distance", &x)
+          } else {
+            ds.field("distance", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("distance", &x)
+        },
+      };
+      ds.field("softness_type", &self.softness_type());
+      match self.softness_type() {
+        ScalarValue::StaticScalar => {
+          if let Some(x) = self.softness_as_static_scalar() {
+            ds.field("softness", &x)
+          } else {
+            ds.field("softness", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ScalarValue::AnimatedScalar => {
+          if let Some(x) = self.softness_as_animated_scalar() {
+            ds.field("softness", &x)
+          } else {
+            ds.field("softness", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("softness", &x)
+        },
+      };
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct DropShadowFilterT {
+  pub color: ColorValueT,
+  pub opacity: ScalarValueT,
+  pub direction: ScalarValueT,
+  pub distance: ScalarValueT,
+  pub softness: ScalarValueT,
+}
+impl Default for DropShadowFilterT {
+  fn default() -> Self {
+    Self {
+      color: ColorValueT::NONE,
+      opacity: ScalarValueT::NONE,
+      direction: ScalarValueT::NONE,
+      distance: ScalarValueT::NONE,
+      softness: ScalarValueT::NONE,
+    }
+  }
+}
+impl DropShadowFilterT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<DropShadowFilter<'b>> {
+    let color_type = self.color.color_value_type();
+    let color = self.color.pack(_fbb);
+    let opacity_type = self.opacity.scalar_value_type();
+    let opacity = self.opacity.pack(_fbb);
+    let direction_type = self.direction.scalar_value_type();
+    let direction = self.direction.pack(_fbb);
+    let distance_type = self.distance.scalar_value_type();
+    let distance = self.distance.pack(_fbb);
+    let softness_type = self.softness.scalar_value_type();
+    let softness = self.softness.pack(_fbb);
+    DropShadowFilter::create(_fbb, &DropShadowFilterArgs{
+      color_type,
+      color,
+      opacity_type,
+      opacity,
+      direction_type,
+      direction,
+      distance_type,
+      distance,
+      softness_type,
+      softness,
+    })
+  }
+}
+pub enum FilterOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+/// Wrapper to allow vectors of union types.
+pub struct Filter<'a> {
+  pub _tab: ::flatbuffers::Table<'a>,
+}
+
+impl<'a> ::flatbuffers::Follow<'a> for Filter<'a> {
+  type Inner = Filter<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: unsafe { ::flatbuffers::Table::new(buf, loc) } }
+  }
+}
+
+impl<'a> Filter<'a> {
+  pub const VT_ITEM_TYPE: ::flatbuffers::VOffsetT = 4;
+  pub const VT_ITEM: ::flatbuffers::VOffsetT = 6;
+  pub const VT_HIDDEN: ::flatbuffers::VOffsetT = 8;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
+    Filter { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: ::flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut ::flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args FilterArgs
+  ) -> ::flatbuffers::WIPOffset<Filter<'bldr>> {
+    let mut builder = FilterBuilder::new(_fbb);
+    if let Some(x) = args.item { builder.add_item(x); }
+    builder.add_hidden(args.hidden);
+    builder.add_item_type(args.item_type);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> FilterT {
+    let item = match self.item_type() {
+      FilterItem::NONE => FilterItemT::NONE,
+      FilterItem::GaussianBlurFilter => FilterItemT::GaussianBlurFilter(alloc::boxed::Box::new(
+        self.item_as_gaussian_blur_filter()
+            .expect("Invalid union table, expected `FilterItem::GaussianBlurFilter`.")
+            .unpack()
+      )),
+      FilterItem::DropShadowFilter => FilterItemT::DropShadowFilter(alloc::boxed::Box::new(
+        self.item_as_drop_shadow_filter()
+            .expect("Invalid union table, expected `FilterItem::DropShadowFilter`.")
+            .unpack()
+      )),
+      _ => FilterItemT::NONE,
+    };
+    let hidden = self.hidden();
+    FilterT {
+      item,
+      hidden,
+    }
+  }
+
+  #[inline]
+  pub fn item_type(&self) -> FilterItem {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<FilterItem>(Filter::VT_ITEM_TYPE, Some(FilterItem::NONE)).unwrap()}
+  }
+  #[inline]
+  pub fn item(&self) -> Option<::flatbuffers::Table<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Table<'a>>>(Filter::VT_ITEM, None)}
+  }
+  /// Switched off in the source: kept, skipped when drawing.
+  #[inline]
+  pub fn hidden(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(Filter::VT_HIDDEN, Some(false)).unwrap()}
+  }
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn item_as_gaussian_blur_filter(&self) -> Option<GaussianBlurFilter<'a>> {
+    if self.item_type() == FilterItem::GaussianBlurFilter {
+      self.item().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { GaussianBlurFilter::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn item_as_drop_shadow_filter(&self) -> Option<DropShadowFilter<'a>> {
+    if self.item_type() == FilterItem::DropShadowFilter {
+      self.item().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { DropShadowFilter::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
+}
+
+impl ::flatbuffers::Verifiable for Filter<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut ::flatbuffers::Verifier, pos: usize
+  ) -> Result<(), ::flatbuffers::InvalidFlatbuffer> {
+    v.visit_table(pos)?
+     .visit_union::<FilterItem, _>("item_type", Self::VT_ITEM_TYPE, "item", Self::VT_ITEM, false, |key, v, pos| {
+        match key {
+          FilterItem::GaussianBlurFilter => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<GaussianBlurFilter>>("FilterItem::GaussianBlurFilter", pos),
+          FilterItem::DropShadowFilter => v.verify_union_variant::<::flatbuffers::ForwardsUOffset<DropShadowFilter>>("FilterItem::DropShadowFilter", pos),
+          _ => Ok(()),
+        }
+     })?
+     .visit_field::<bool>("hidden", Self::VT_HIDDEN, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct FilterArgs {
+    pub item_type: FilterItem,
+    pub item: Option<::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>>,
+    pub hidden: bool,
+}
+impl<'a> Default for FilterArgs {
+  #[inline]
+  fn default() -> Self {
+    FilterArgs {
+      item_type: FilterItem::NONE,
+      item: None,
+      hidden: false,
+    }
+  }
+}
+
+pub struct FilterBuilder<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: ::flatbuffers::WIPOffset<::flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> FilterBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_item_type(&mut self, item_type: FilterItem) {
+    self.fbb_.push_slot::<FilterItem>(Filter::VT_ITEM_TYPE, item_type, FilterItem::NONE);
+  }
+  #[inline]
+  pub fn add_item(&mut self, item: ::flatbuffers::WIPOffset<::flatbuffers::UnionWIPOffset>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Filter::VT_ITEM, item);
+  }
+  #[inline]
+  pub fn add_hidden(&mut self, hidden: bool) {
+    self.fbb_.push_slot::<bool>(Filter::VT_HIDDEN, hidden, false);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> FilterBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    FilterBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> ::flatbuffers::WIPOffset<Filter<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    ::flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl ::core::fmt::Debug for Filter<'_> {
+  fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+    let mut ds = f.debug_struct("Filter");
+      ds.field("item_type", &self.item_type());
+      match self.item_type() {
+        FilterItem::GaussianBlurFilter => {
+          if let Some(x) = self.item_as_gaussian_blur_filter() {
+            ds.field("item", &x)
+          } else {
+            ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        FilterItem::DropShadowFilter => {
+          if let Some(x) = self.item_as_drop_shadow_filter() {
+            ds.field("item", &x)
+          } else {
+            ds.field("item", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        _ => {
+          let x: Option<()> = None;
+          ds.field("item", &x)
+        },
+      };
+      ds.field("hidden", &self.hidden());
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilterT {
+  pub item: FilterItemT,
+  pub hidden: bool,
+}
+impl Default for FilterT {
+  fn default() -> Self {
+    Self {
+      item: FilterItemT::NONE,
+      hidden: false,
+    }
+  }
+}
+impl FilterT {
+  pub fn pack<'b, A: ::flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut ::flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> ::flatbuffers::WIPOffset<Filter<'b>> {
+    let item_type = self.item.filter_item_type();
+    let item = self.item.pack(_fbb);
+    let hidden = self.hidden;
+    Filter::create(_fbb, &FilterArgs{
+      item_type,
+      item,
+      hidden,
+    })
+  }
+}
 pub enum ShapeLayerOffset {}
 #[derive(Copy, Clone, PartialEq)]
 
@@ -20228,6 +21605,7 @@ impl<'a> Layer<'a> {
   pub const VT_EXPRESSIONS: ::flatbuffers::VOffsetT = 44;
   pub const VT_THREE_D: ::flatbuffers::VOffsetT = 46;
   pub const VT_CACHE: ::flatbuffers::VOffsetT = 48;
+  pub const VT_FILTERS: ::flatbuffers::VOffsetT = 50;
 
   #[inline]
   pub unsafe fn init_from_table(table: ::flatbuffers::Table<'a>) -> Self {
@@ -20239,6 +21617,7 @@ impl<'a> Layer<'a> {
     args: &'args LayerArgs<'args>
   ) -> ::flatbuffers::WIPOffset<Layer<'bldr>> {
     let mut builder = LayerBuilder::new(_fbb);
+    if let Some(x) = args.filters { builder.add_filters(x); }
     if let Some(x) = args.expressions { builder.add_expressions(x); }
     if let Some(x) = args.effects { builder.add_effects(x); }
     if let Some(x) = args.id { builder.add_id(x); }
@@ -20343,6 +21722,9 @@ impl<'a> Layer<'a> {
     });
     let three_d = self.three_d();
     let cache = self.cache();
+    let filters = self.filters().map(|x| {
+      x.iter().map(|t| t.unpack()).collect()
+    });
     LayerT {
       content,
       index,
@@ -20366,6 +21748,7 @@ impl<'a> Layer<'a> {
       expressions,
       three_d,
       cache,
+      filters,
     }
   }
 
@@ -20544,6 +21927,14 @@ impl<'a> Layer<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<bool>(Layer::VT_CACHE, Some(false)).unwrap()}
   }
+  /// Drawn on the layer's pixels in order, after its masks and before its matte.
+  #[inline]
+  pub fn filters(&self) -> Option<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Filter<'a>>>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Filter>>>>(Layer::VT_FILTERS, None)}
+  }
   #[inline]
   #[allow(non_snake_case)]
   pub fn content_as_shape_layer(&self) -> Option<ShapeLayer<'a>> {
@@ -20706,6 +22097,7 @@ impl ::flatbuffers::Verifiable for Layer<'_> {
      .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<Expression>>>>("expressions", Self::VT_EXPRESSIONS, false)?
      .visit_field::<bool>("three_d", Self::VT_THREE_D, false)?
      .visit_field::<bool>("cache", Self::VT_CACHE, false)?
+     .visit_field::<::flatbuffers::ForwardsUOffset<::flatbuffers::Vector<'_, ::flatbuffers::ForwardsUOffset<Filter>>>>("filters", Self::VT_FILTERS, false)?
      .finish();
     Ok(())
   }
@@ -20734,6 +22126,7 @@ pub struct LayerArgs<'a> {
     pub expressions: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Expression<'a>>>>>,
     pub three_d: bool,
     pub cache: bool,
+    pub filters: Option<::flatbuffers::WIPOffset<::flatbuffers::Vector<'a, ::flatbuffers::ForwardsUOffset<Filter<'a>>>>>,
 }
 impl<'a> Default for LayerArgs<'a> {
   #[inline]
@@ -20762,6 +22155,7 @@ impl<'a> Default for LayerArgs<'a> {
       expressions: None,
       three_d: false,
       cache: false,
+      filters: None,
     }
   }
 }
@@ -20862,6 +22256,10 @@ impl<'a: 'b, 'b, A: ::flatbuffers::Allocator + 'a> LayerBuilder<'a, 'b, A> {
   #[inline]
   pub fn add_cache(&mut self, cache: bool) {
     self.fbb_.push_slot::<bool>(Layer::VT_CACHE, cache, false);
+  }
+  #[inline]
+  pub fn add_filters(&mut self, filters: ::flatbuffers::WIPOffset<::flatbuffers::Vector<'b , ::flatbuffers::ForwardsUOffset<Filter<'b >>>>) {
+    self.fbb_.push_slot_always::<::flatbuffers::WIPOffset<_>>(Layer::VT_FILTERS, filters);
   }
   #[inline]
   pub fn new(_fbb: &'b mut ::flatbuffers::FlatBufferBuilder<'a, A>) -> LayerBuilder<'a, 'b, A> {
@@ -20965,6 +22363,7 @@ impl ::core::fmt::Debug for Layer<'_> {
       ds.field("expressions", &self.expressions());
       ds.field("three_d", &self.three_d());
       ds.field("cache", &self.cache());
+      ds.field("filters", &self.filters());
       ds.finish()
   }
 }
@@ -20993,6 +22392,7 @@ pub struct LayerT {
   pub expressions: Option<alloc::vec::Vec<ExpressionT>>,
   pub three_d: bool,
   pub cache: bool,
+  pub filters: Option<alloc::vec::Vec<FilterT>>,
 }
 impl Default for LayerT {
   fn default() -> Self {
@@ -21019,6 +22419,7 @@ impl Default for LayerT {
       expressions: None,
       three_d: false,
       cache: false,
+      filters: None,
     }
   }
 }
@@ -21062,6 +22463,9 @@ impl LayerT {
     });
     let three_d = self.three_d;
     let cache = self.cache;
+    let filters = self.filters.as_ref().map(|x|{
+      let w: alloc::vec::Vec<_> = x.iter().map(|t| t.pack(_fbb)).collect();_fbb.create_vector(&w)
+    });
     Layer::create(_fbb, &LayerArgs{
       content_type,
       content,
@@ -21086,6 +22490,7 @@ impl LayerT {
       expressions,
       three_d,
       cache,
+      filters,
     })
   }
 }

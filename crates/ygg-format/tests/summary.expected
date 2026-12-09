@@ -15,6 +15,7 @@ f-3d.yggab layers=10 precomps=1 images=0 shapes=23 paths=1 verts=18 vsum=250
 f-axis-easing.yggab layers=1 precomps=0 images=0 shapes=3 paths=0 verts=0 vsum=0
 f-box-text.yggab layers=3 precomps=0 images=0 shapes=0 paths=0 verts=0 vsum=0
 f-dashes.yggab layers=2 precomps=0 images=0 shapes=6 paths=0 verts=0 vsum=0
+f-filters.yggab layers=4 precomps=0 images=0 shapes=12 paths=0 verts=0 vsum=0
 f-gradients.yggab layers=3 precomps=0 images=0 shapes=9 paths=0 verts=0 vsum=0
 f-hold-keyframes.yggab layers=2 precomps=0 images=0 shapes=6 paths=0 verts=0 vsum=0
 f-images.yggab layers=9 precomps=1 images=3 shapes=0 paths=1 verts=24 vsum=1024
